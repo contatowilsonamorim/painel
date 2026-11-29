@@ -20,7 +20,7 @@ header{border-bottom:1px solid #ECECEC}
 .wrap{max-width:1200px;margin:0 auto;padding:0 32px}
 header .wrap{padding-top:24px;padding-bottom:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 .marca{display:flex;align-items:center;gap:12px}
-.wa{width:40px;height:40px;border-radius:10px;background:#111;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;font-size:15px}
+.wa{width:40px;height:40px;border-radius:10px;background:#fff;color:#111;border:1px solid #E0E0E0;display:flex;align-items:center;justify-content:center}
 .marca b{display:block;font-size:15px}.marca small{font-size:12px;color:#6B6B6B}
 main.wrap{padding-top:48px;padding-bottom:80px;display:flex;flex-direction:column;gap:48px}
 h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.02em}
@@ -110,14 +110,14 @@ const ICO = {
   pasta: 'M3 6h6l2 2h10v11H3z'
 };
 const svg = (k, n = 30) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"></path></svg>`;
-const FERR = [['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador'], ['contratos', 'Contratos'], ['acervo', 'Buscador do acervo', 1],
-  ['kit', 'Kit da marca'], ['apres', 'Apresentação da marca'], ['cal', 'Calendário editorial'], ['rel', 'Relatórios'], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
+const FERR = [['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
+  ['kit', 'Kit da marca', 1], ['apres', 'Apresentação da marca', 1], ['cal', 'Calendário editorial'], ['rel', 'Relatórios', 1], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
 
 function casca(titulo, corpo, voltar) {
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   $('#app').innerHTML = `<header><div class="wrap">
     ${voltar ? `<a class="btn g s" href="#/">← Painel</a><b>${h(titulo)}</b>` :
-      `<div class="marca"><div class="wa">WA</div><div><b>Wilson Amorim | Brand &amp; MKT</b><small>Painel</small></div></div>
+      `<div class="marca"><div class="wa"><svg width="26" height="22" viewBox="440 470 620 512" fill="currentColor" aria-hidden="true"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"></path></svg></div><div><b>Wilson Amorim | Brand &amp; MKT</b><small>Painel</small></div></div>
        <div class="row"><span class="muted" style="font-size:14px">${oi}, Wilson.</span><button class="btn g s" id="sair">Sair</button></div>`}
     </div></header><main class="wrap">${corpo}</main>`;
   const s = $('#sair'); if (s) s.onclick = () => { CHAVE = ''; mem.set('chave', null); telaLogin(); };
@@ -127,7 +127,7 @@ const espera = t => `<p class="muted">${t || 'Carregando…'}</p>`;
 const logo = c => `<span class="logo">${c.logo ? `<img src="${h(c.logo)}" alt="" referrerpolicy="no-referrer">` : 'LOGO'}</span>`;
 
 function telaLogin(msg) {
-  $('#app').innerHTML = `<form id="login"><div class="marca"><div class="wa">WA</div><div><b>Wilson Amorim | Brand &amp; MKT</b><small>Painel</small></div></div>
+  $('#app').innerHTML = `<form id="login"><div class="marca"><div class="wa"><svg width="26" height="22" viewBox="440 470 620 512" fill="currentColor" aria-hidden="true"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"></path></svg></div><div><b>Wilson Amorim | Brand &amp; MKT</b><small>Painel</small></div></div>
     <h1>Entrar</h1><label>Senha do painel<input type="password" id="senha" autocomplete="current-password" required></label>
     <button class="btn" style="min-height:60px;font-size:16px">Entrar</button><p class="muted" id="lmsg">${h(msg || '')}</p></form>`;
   $('#login').onsubmit = async e => {
@@ -204,7 +204,7 @@ function desenhaDados() {
 }
 
 /* -------------------------- Buscador do acervo -------------------------- */
-async function telaAcervo() {
+async function telaAcervo(pre) {
   if (!INI) { casca('Buscador do acervo', espera(), 1); try { INI = await api('inicio'); } catch (e) { return; } }
   casca('Buscador do acervo', `<h1>Buscador do acervo</h1>
     <form id="fb" class="grid" style="grid-template-columns:repeat(auto-fit,minmax(200px,1fr));align-items:end">
@@ -223,7 +223,7 @@ async function telaAcervo() {
           <div class="row" style="gap:8px"><a class="btn s" href="${h(f.abrir)}" target="_blank" rel="noopener">Abrir</a><a class="btn g s" href="${h(f.baixar)}" target="_blank" rel="noopener">Baixar</a></div></div></div>`).join('')}</div>` : '<p class="muted">Nada encontrado.</p>';
     } catch (er) { res.innerHTML = `<p>${h(er.message)}</p>`; }
   };
-  $('#q').focus();
+  if (pre) { $('#q').value = pre; $('#fb').requestSubmit(); } else $('#q').focus();
 }
 
 /* ------------------------------- Avisos ------------------------------- */
@@ -259,7 +259,7 @@ function rota() {
   if (!/^https/.test(window.API_URL || '')) return $('#app').innerHTML = '<p style="padding:32px">Falta colar a URL da Agência API no arquivo config.js.</p>';
   if (!CHAVE) return telaLogin();
   const [, pag, arg] = location.hash.split('/');
-  ({ pedidos: telaPedidos, dados: () => telaDados(arg), acervo: telaAcervo, avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas') }[pag] || telaInicio)();
+  ({ pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
 }
 window.onhashchange = rota; rota();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
