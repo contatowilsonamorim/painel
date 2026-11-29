@@ -110,7 +110,7 @@ const ICO = {
   pasta: 'M3 6h6l2 2h10v11H3z'
 };
 const svg = (k, n = 30) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"></path></svg>`;
-const FERR = [['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas'], ['preco', 'Precificador'], ['contratos', 'Contratos'], ['acervo', 'Buscador do acervo', 1],
+const FERR = [['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador'], ['contratos', 'Contratos'], ['acervo', 'Buscador do acervo', 1],
   ['kit', 'Kit da marca'], ['apres', 'Apresentação da marca'], ['cal', 'Calendário editorial'], ['rel', 'Relatórios'], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
 
 function casca(titulo, corpo, voltar) {
@@ -246,11 +246,20 @@ async function telaAvisos() {
   });
 }
 
+/* ----------------------- Ferramentas guardadas no Drive ----------------------- */
+const FER = {};
+async function telaFerramenta(nome, titulo) {
+  casca(titulo, espera('Abrindo…'), 1);
+  try { if (!FER[nome]) FER[nome] = (await api('ferramenta', { nome })).html; } catch (e) { return casca(titulo, '<p>' + h(e.message) + '</p>', 1); }
+  $('#app').innerHTML = '<iframe id="fer" title="' + h(titulo) + '" style="position:fixed;inset:0;width:100%;height:100%;border:0;background:#fff"></iframe>';
+  $('#fer').srcdoc = FER[nome];
+}
+
 function rota() {
   if (!/^https/.test(window.API_URL || '')) return $('#app').innerHTML = '<p style="padding:32px">Falta colar a URL da Agência API no arquivo config.js.</p>';
   if (!CHAVE) return telaLogin();
   const [, pag, arg] = location.hash.split('/');
-  ({ pedidos: telaPedidos, dados: () => telaDados(arg), acervo: telaAcervo, avisos: telaAvisos }[pag] || telaInicio)();
+  ({ pedidos: telaPedidos, dados: () => telaDados(arg), acervo: telaAcervo, avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas') }[pag] || telaInicio)();
 }
 window.onhashchange = rota; rota();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
