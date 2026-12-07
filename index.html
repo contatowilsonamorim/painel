@@ -74,14 +74,20 @@ label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
 .navb.on{background:#111;color:#fff;border-color:#111}
 .atr{border-color:#D92D20;border-left:6px solid #D92D20;background:#FFF8F7}
 .tagr{background:#D92D20;color:#fff}
-.quadro{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:12px;margin:0 -8px;padding-left:8px;padding-right:8px}
-.col{flex:0 0 300px;background:#F4F4F4;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.quadro{display:flex;gap:14px;align-items:flex-start;overflow:auto;padding-bottom:6px}
+.quadro::-webkit-scrollbar{height:12px;width:10px}.quadro::-webkit-scrollbar-thumb{background:#C8C8C8;border-radius:6px}.quadro::-webkit-scrollbar-track{background:#F4F4F4;border-radius:6px}
+.col{max-height:100%;overflow-y:auto;flex:0 0 300px;background:#F4F4F4;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
 .ch{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 2px}
 .ch h2{margin:0;font-size:12px}.ch h2 span{color:#999;margin-left:4px}.col.r .ch h2{color:#D92D20}
 .mais{width:36px;height:36px;border-radius:10px;border:0;background:#111;color:#fff;font-size:22px;line-height:1;cursor:pointer}.mais:hover{background:#333}
-.kc{background:#fff;border:1px solid #E6E6E6;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.kc{position:relative;background:#fff;border:1px solid #E6E6E6;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
 .kc b{font-size:14px;line-height:1.35}.kc .muted{font-size:12px}.kc .seg{display:flex}.kc .seg button{flex:1;min-height:36px;padding:0 6px;font-size:11px}
 .kc .btn.s{min-height:36px;padding:0 14px;font-size:12px}
+.acts{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+.acts button{min-height:34px;padding:0 2px;border:1px solid #E0E0E0;border-radius:8px;background:#fff;font-size:10px;font-weight:600;color:#555;cursor:pointer;white-space:nowrap}
+.acts button.on{background:#111;color:#fff;border-color:#111}.acts .ok{border-color:#111;color:#111;font-weight:700}.acts .ok:hover{background:#111;color:#fff}
+.kc .rm{position:absolute;top:6px;right:6px;min-width:26px;height:26px;border:0;border-radius:13px;background:transparent;color:#999;font-size:15px;font-weight:600;cursor:pointer}.kc .rm:hover{background:#F3F3F3;color:#111}
+.kc>.muted{padding-right:24px}
 .seg{display:inline-flex;border:1px solid #E0E0E0;border-radius:10px;overflow:hidden}
 .seg button{min-height:44px;padding:0 14px;border:0;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#555;border-right:1px solid #E0E0E0}
 .seg button:last-child{border-right:0}.seg button.on{background:#111;color:#fff}
@@ -168,7 +174,7 @@ async function telaInicio() {
 
 /* ------------------------------- Pauta ------------------------------- */
 let PAU = null, PFIL = '', PL = [];
-const STS = ['Recebido', 'Em produção', 'Em ajuste'];
+const STS = ['Recebido', 'Em produção', 'Em ajuste'], ROT = { 'Recebido': 'Recebido', 'Em produção': 'Produção', 'Em ajuste': 'Ajuste' };
 const somaDia = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const ddmm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
 function modal(html) { const m = document.createElement('div'); m.className = 'mod'; m.innerHTML = `<div class="caixa" role="dialog" aria-modal="true"><button class="fx" aria-label="Fechar">×</button>${html}</div>`; m.querySelector('.fx').onclick = () => m.remove(); document.body.appendChild(m); return m; }
@@ -195,8 +201,8 @@ function desenhaPauta() {
       <span class="muted">${atr ? `<span class="tag tagr">Atrasado desde ${h(ddmm(i.data))}</span> ` : ''}${h([i.cliente, i.servico].filter(Boolean).join(' · '))}${!atr && i.data && i.data > am ? ' · ' + h(ddmm(i.data)) : ''}${!st && i.status ? ` <span class="tag">${h(i.status)}</span>` : ''}</span>
       <b>${h(i.titulo)}</b>
       ${i.trello || i.pasta ? `<span class="row" style="gap:14px;font-size:12px;font-weight:600">${i.pasta ? `<a href="${h(i.pasta)}" target="_blank" rel="noopener">Briefing ↗</a>` : ''}${i.trello ? `<a href="${h(i.trello)}" target="_blank" rel="noopener">Trello ↗</a>` : ''}</span>` : ''}
-      <div class="seg" role="group" aria-label="Status">${STS.map(s => `<button data-k="${k}" data-st="${h(s)}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${s}</button>`).join('')}</div>
-      <div class="row" style="gap:8px"><button class="btn s" data-ok="${k}">Concluir</button>${i.origem !== 'pedido' ? `<button class="btn g s" data-rm="${k}">Excluir</button>` : ''}</div></div>`;
+      <div class="acts" role="group" aria-label="Status">${STS.map(s => `<button data-k="${k}" data-st="${h(s)}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${ROT[s]}</button>`).join('')}<button class="ok" data-ok="${k}">✓ Concluir</button></div>
+      ${i.origem !== 'pedido' ? `<button class="rm" data-rm="${k}" aria-label="Excluir">×</button>` : ''}</div>`;
   };
   const cols = C.map(([n, f, p]) => {
     const l = PL.filter(f); if (p === 'atr' && !l.length) return '';
@@ -206,6 +212,8 @@ function desenhaPauta() {
   casca('Pauta', `<div><h1>Pauta</h1><span class="muted" style="font-size:14px">${new Date(hj + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span></div>
     <div class="chips"><button class="chip ${PFIL ? '' : 'on'}" data-pf="">Todos</button>${PAU.clientes.map(c => `<button class="chip ${PFIL === c.id ? 'on' : ''}" data-pf="${h(c.id)}">${h(c.nome)}</button>`).join('')}</div>
     <div class="quadro">${cols}</div>`, 1);
+  const q = $('.quadro'), fit = () => { if (document.body.contains(q)) q.style.height = Math.max(320, innerHeight - q.getBoundingClientRect().top - 12) + 'px'; };
+  fit(); window.onresize = fit;
   document.querySelectorAll('[data-novo]').forEach(b => b.onclick = () => novoItem(b.dataset.novo));
   document.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { PFIL = b.dataset.pf; desenhaPauta(); });
   document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
@@ -217,8 +225,8 @@ function desenhaPauta() {
     if (b.dataset.c !== '1') { b.dataset.c = '1'; const t = b.textContent; b.textContent = conf; setTimeout(() => { b.dataset.c = ''; b.textContent = t; }, 3500); return; }
     b.disabled = true; fn(PL[b.dataset.ok || b.dataset.rm]);
   });
-  duplo('[data-ok]', 'Confirmar?', i => pautaAcao('pautaStatus', { id: i.id, origem: i.origem, status: 'Concluído' }, 'Concluído: ' + i.titulo));
-  duplo('[data-rm]', 'Excluir mesmo?', i => pautaAcao('pautaExcluir', { id: i.id }, 'Excluído: ' + i.titulo));
+  duplo('[data-ok]', 'Confirma?', i => pautaAcao('pautaStatus', { id: i.id, origem: i.origem, status: 'Concluído' }, 'Concluído: ' + i.titulo));
+  duplo('[data-rm]', 'Excluir?', i => pautaAcao('pautaExcluir', { id: i.id }, 'Excluído: ' + i.titulo));
 }
 function novoItem(p) {
   const fr = p === 'frila';
