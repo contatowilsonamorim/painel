@@ -72,6 +72,10 @@ h3{margin:0 0 8px;font-size:15px;font-weight:700}
 .kc i{font-style:normal;font-size:11px;color:var(--mu);font-weight:700}
 .kc.at i{color:var(--or)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
+.ia{border:1.5px dashed #3A3A36;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:center;cursor:text;outline:none;transition:.15s;margin:14px 0 4px}
+.ia:hover,.ia:focus,.ia.on{border-color:var(--or);background:rgba(242,107,29,.06)}.ia b{display:block;font-size:14px}.ia span{color:var(--mu);font-size:12.5px}
+.ia .ic{width:34px;height:34px;border-radius:10px;background:rgba(242,107,29,.14);color:var(--or);display:grid;place-items:center;flex:none;font-weight:800}
+.ia.lendo .ic{animation:pulso 1s infinite}@keyframes pulso{50%{opacity:.35}}.lido{box-shadow:0 0 0 1.5px var(--or) inset}
 .chip{border:1px solid #3A3A36;border-radius:999px;padding:6px 12px;font-size:12px;background:none;cursor:pointer;color:var(--tx)}
 .chip.on{background:var(--tx);color:#111;border-color:var(--tx)}
 table{width:100%;border-collapse:collapse}
@@ -389,11 +393,12 @@ function tabBriefing(p, el) {
 function tabDados(p, el) {
   const c = cli(p.clienteId), d = c.dados || {};
   const campos = ATD.DADOS_OS.concat(servs(p).includes('registro') ? ATD.servico('registro').titular : []).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
-  el.innerHTML = `<div class="box"><div class="g2"><label class="f">Nome<input class="campo" data-c="nome" value="${h(c.nome)}"></label><label class="f">Empresa<input class="campo" data-c="empresa" value="${h(c.empresa)}"></label>
+  el.innerHTML = `<div class="box">${iaZona()}<div class="g2" style="margin-top:12px"><label class="f">Nome<input class="campo" data-c="nome" value="${h(c.nome)}"></label><label class="f">Empresa<input class="campo" data-c="empresa" value="${h(c.empresa)}"></label>
     <label class="f">WhatsApp<input class="campo" data-c="whatsapp" value="${h(c.whatsapp)}"></label><label class="f">E-mail<input class="campo" data-c="email" value="${h(c.email)}"></label></div>
     <h3 style="margin-top:18px">Dados da ordem de serviço${servs(p).includes('registro') ? ' e do titular' : ''}</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
     <label class="f" style="margin-top:12px">Observações internas<textarea class="campo" data-c="obs">${h(c.obs || '')}</textarea></label>
     <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button></div></div>`;
+  ligarIA($('.box', el), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, el); if (i) { i.value = r[k]; marcar(i); } }); });
   $('#dSalvar').onclick = async () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', el).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', el).forEach(x => o.dados[x.dataset.o] = x.value.trim());
     await api('cliente', o); Object.assign(c, o, { dados: Object.assign(d, o.dados) }); toast('Dados salvos.'); };
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
@@ -443,19 +448,55 @@ function tabMais(p, el) {
 }
 
 /* ---------- Novo atendimento ---------- */
+/* ---------- Preencher com IA: cole um print ou texto ---------- */
+const BASE_CLI = [{ id: 'nome', t: 'Nome da pessoa de contato' }, { id: 'empresa', t: 'Nome da empresa (fantasia)' }, { id: 'whatsapp', t: 'Celular / WhatsApp' }, { id: 'email', t: 'E-mail' }];
+const camposCadastro = () => BASE_CLI.concat(ATD.DADOS_OS, ATD.servico('registro').titular).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
+const iaZona = () => `<div class="ia" tabindex="0" title="Clique aqui e cole (Ctrl+V)"><div class="ic">IA</div><div><b>Preencher com IA</b><span>Clique aqui e cole um print ou um texto (Ctrl+V), arraste uma imagem ou <label class="lnk" style="padding:0;font-size:12.5px">escolha um arquivo<input type="file" accept="image/*" hidden></label>. Confira antes de salvar.</span></div></div>`;
+function imgBase64(file) {
+  return new Promise((ok, erro) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      const x = cv.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height); URL.revokeObjectURL(u); ok(cv.toDataURL('image/jpeg', .88).split(',')[1]); };
+    im.onerror = () => erro(new Error('Não consegui abrir essa imagem.')); im.src = u; });
+}
+function ligarIA(raiz, campos, preencher) {
+  const z = $('.ia', raiz); if (!z) return;
+  const ler = async (o) => { z.classList.add('lendo'); $('b', z).textContent = 'Lendo…';
+    try { const r = await api('ler', Object.assign({ campos }, o)); const n = Object.keys(r).length; if (!n) toast('Não encontrei dados de cadastro nesse conteúdo.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
+    catch (e) { toast(e.message); } finally { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher com IA'; } };
+  const arquivo = async f => { if (!f || !/^image\//.test(f.type)) return toast('Use uma imagem (print ou foto).'); try { await ler({ imagem: await imgBase64(f), mime: 'image/jpeg' }); } catch (e) { toast(e.message); } };
+  raiz.addEventListener('paste', e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/'));
+    if (it) { e.preventDefault(); arquivo(it.getAsFile()); return; }
+    if (e.target === z || z.contains(e.target)) { const t = e.clipboardData.getData('text'); if (t && t.trim()) { e.preventDefault(); ler({ texto: t }); } } });
+  z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('on'); }); z.addEventListener('dragleave', () => z.classList.remove('on'));
+  z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('on'); arquivo(e.dataTransfer.files[0]); });
+  $('input[type=file]', z).onchange = e => arquivo(e.target.files[0]);
+}
+const marcar = el => { if (el) { el.classList.add('lido'); setTimeout(() => el.classList.remove('lido'), 6000); } };
+
 function novoAtendimento() {
   const m = document.createElement('div'); m.className = 'mod';
   m.innerHTML = `<div class="gav"><button class="x" aria-label="Fechar">×</button><span class="tag">Cadastro manual</span><h1 style="font-size:26px">Novo atendimento</h1>
     <p style="color:var(--mu)">Para quem chamou direto no WhatsApp. Gera o link do cliente na hora.</p>
+    ${iaZona()}<div id="nExtra" style="color:var(--mu);font-size:12.5px;margin:6px 0 4px"></div>
     <div class="g2"><label class="f">Nome<input class="campo" id="nNome"></label><label class="f">Empresa<input class="campo" id="nEmp"></label><label class="f">WhatsApp<input class="campo" id="nZap" placeholder="12 99999-9999"></label><label class="f">E-mail<input class="campo" id="nMail"></label></div>
     <h3 style="margin-top:16px">Serviços</h3><div class="chips">${ATD.SERVICOS.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" style="margin-right:6px">${h(s.nome)}</label>`).join('')}</div>
     <label class="f" style="margin-top:14px">Começar na etapa<select class="campo" id="nEt"><option value="">Orçamento</option><option value="proposta">Proposta</option><option value="os">Ordem de serviço (já aprovado)</option><option value="briefing">Briefing (já pago)</option></select></label>
     <button class="btn" style="margin-top:18px" id="nCriar">Criar e abrir</button></div>`;
   document.body.appendChild(m); $('.x', m).onclick = () => m.remove();
+  let extra = {}; const mapa = { nome: '#nNome', empresa: '#nEmp', whatsapp: '#nZap', email: '#nMail' };
+  ligarIA(m, camposCadastro(), r => {
+    if (!r.nome && (r.responsavel || r.proprietario)) r.nome = r.responsavel || r.proprietario;
+    if (!r.empresa && r.razao) r.empresa = r.razao;
+    Object.keys(r).forEach(k => { if (mapa[k]) { $(mapa[k]).value = r[k]; marcar($(mapa[k])); } else extra[k] = r[k]; });
+    if (extra.marca) $$('input[type=checkbox]', m).forEach(x => { if (x.value === 'registro') x.checked = true; });
+    const nomes = Object.fromEntries(camposCadastro().map(q => [q.id, q.t]));
+    $('#nExtra').innerHTML = Object.keys(extra).length ? 'Também guardado no cadastro: ' + Object.keys(extra).map(k => '<b style="color:var(--tx)">' + h(nomes[k] || k) + '</b> ' + h(extra[k])).join(' · ') : '';
+  });
   $('#nCriar').onclick = async () => { const sv = $$('input[type=checkbox]:checked', m).map(x => x.value); if (!$('#nNome').value.trim() || !sv.length) return toast('Nome e pelo menos um serviço.');
     const so = sv.length === 1 && sv[0] === 'registro', et = $('#nEt').value;
     const r = await api('criar', { nome: $('#nNome').value.trim(), empresa: $('#nEmp').value.trim(), whatsapp: $('#nZap').value, email: $('#nMail').value.trim(), servicos: sv, etapa: so ? '' : et });
-    m.remove(); await carregar(); abrir(r.id, et === '' ? 'proposta' : 'resumo'); };
+    if (Object.keys(extra).length) { const cid = (await api('tudo')).projetos.find(x => x.id === r.id).clienteId; await api('cliente', { clienteId: cid, dados: extra }); }
+    m.remove(); await carregar(); abrir(r.id, so ? 'registro' : et === '' ? 'proposta' : 'resumo'); };
 }
 
 /* ---------- Registro de marca ---------- */
@@ -588,14 +629,18 @@ function telaConfig() {
       <label class="f">Token do robô<input class="campo" id="tgTk" placeholder="${cf.telegram ? 'configurado (cole para trocar)' : '123456:ABC…'}"></label>
       <div class="g2" style="margin-top:10px"><label class="f">Repetir a cada (min)<input class="campo" id="tgInt" value="${h(cf.intervalo)}"></label><label class="f">Silêncio (ex.: 21-7)<input class="campo" id="tgSil" value="${h(cf.silencio)}"></label></div>
       <div class="row" style="margin-top:12px"><button class="btn gh" id="tgSalvar">Salvar</button><button class="btn" id="tgTeste">Testar</button></div></div>
+    <div class="box"><h3>Preencher com IA ${cf.ia ? '<span class="st" style="color:var(--gr)">ligado</span>' : ''}</h3>
+      <p style="color:var(--mu);margin-top:0">Cole um print (cartão CNPJ, RG, conversa) no cadastro e a IA preenche. Usa o Gemini do Google, no plano grátis.</p>
+      <ol style="color:var(--mu);padding-left:18px"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> com a sua conta Google.</li><li>Clique em <b>Create API key</b> e copie a chave.</li><li>Cole abaixo e salve.</li></ol>
+      <label class="f">Chave da IA<input class="campo" id="iaK" placeholder="${cf.ia ? 'configurada (cole para trocar)' : 'AIza…'}"></label><button class="btn gh" style="margin-top:10px" id="iaSalvar">Salvar</button></div>
     <div class="box"><h3>PIX</h3><label class="f">Chave PIX<input class="campo" id="pxCh" value="${h(cf.pix)}"></label><p style="color:var(--mu);font-size:12px">O QR Code é gerado com o valor exato de cada parcela, sem taxa.</p><button class="btn gh" id="pxSalvar">Salvar</button></div>
-    <div class="box"><h3>Arquivos</h3><label class="f">Prazo de download (dias)<input class="campo" id="prz" value="${h(cf.prazo)}"></label><div style="height:10px"></div>
-      <p style="color:var(--mu);font-size:12px">No modelo, use os marcadores {{RAZAO}} {{DOC}} {{ENDERECO}} {{PROPRIETARIO}} {{CPF}} {{ESTADO_CIVIL}} {{EMAIL}} {{TELEFONE}} {{MARCA}} {{CIDADE_DATA}}.</p><button class="btn gh" id="arqSalvar">Salvar</button></div></div>`;
+    <div class="box"><h3>Arquivos</h3><label class="f">Prazo de download (dias)<input class="campo" id="prz" value="${h(cf.prazo)}"></label><div style="height:10px"></div><button class="btn gh" id="arqSalvar">Salvar</button></div></div>`;
   $$('[data-cp]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.cp); toast('Link copiado.'); });
   const salvar = async v => { await api('config', { valores: v }); toast('Salvo.'); await carregar(); };
   $('#tgSalvar').onclick = () => { const v = { INTERVALO_MIN: $('#tgInt').value, SILENCIO: $('#tgSil').value }; if ($('#tgTk').value.trim()) v.TELEGRAM_TOKEN = $('#tgTk').value.trim(); salvar(v); };
   if ($('#pcOn2')) $('#pcOn2').onclick = ligarPC;
   $('#tgTeste').onclick = async () => { try { await api('telegramTeste'); toast('Mensagem de teste enviada ao Telegram.'); await carregar(); } catch (e) { toast(e.message); } };
+  $('#iaSalvar').onclick = () => { if ($('#iaK').value.trim()) salvar({ GEMINI_KEY: $('#iaK').value.trim() }); };
   $('#pxSalvar').onclick = () => salvar({ PIX_CHAVE: $('#pxCh').value.trim() });
   $('#arqSalvar').onclick = () => { const v = { PRAZO_DIAS: $('#prz').value }; salvar(v); };
 }

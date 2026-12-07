@@ -52,6 +52,7 @@ function rotear(d) {
   if (a === 'orcamento') return orcamento(d);
   if (a.indexOf('cliente.') === 0) return acaoCliente(a.slice(8), d);
   /* Painel (com senha) */
+  if (a === 'adm.ler') { papel(d.chave); return iaLer(d); }
   if (a.indexOf('adm.') === 0) return acaoAdm(a.slice(4), d, papel(d.chave));
   throw new Error('Ação desconhecida.');
 }
@@ -325,7 +326,7 @@ function acaoAdm(a, d, quem) {
       pagamentos: adv ? [] : limpa(ler('pagamentos')),
       arquivos: limpa(ler('arquivos').filter(function (x) { return ids[x.projetoId]; })),
       comunicados: adv ? [] : limpa(ler('comunicados')),
-      config: adv ? {} : { site: cfg('SITE'), pix: cfg('PIX_CHAVE'), telegram: !!cfg('TELEGRAM_TOKEN') && !!cfg('TELEGRAM_CHAT'), silencio: cfg('SILENCIO'), intervalo: cfg('INTERVALO_MIN'), prazo: cfg('PRAZO_DIAS') },
+      config: adv ? {} : { site: cfg('SITE'), pix: cfg('PIX_CHAVE'), telegram: !!cfg('TELEGRAM_TOKEN') && !!cfg('TELEGRAM_CHAT'), silencio: cfg('SILENCIO'), intervalo: cfg('INTERVALO_MIN'), prazo: cfg('PRAZO_DIAS'), ia: !!cfg('GEMINI_KEY') },
       agora: agora()
     };
   }
@@ -404,7 +405,7 @@ function acaoAdm(a, d, quem) {
   }
   if (a === 'excluir') { if (!p) throw new Error('Projeto não encontrado.'); p.status = 'excluido'; gravar('projetos', p); return true; }
   if (a === 'config') {
-    var permit = ['TELEGRAM_TOKEN', 'TELEGRAM_CHAT', 'PIX_CHAVE', 'PIX_NOME', 'PIX_CIDADE', 'SILENCIO', 'INTERVALO_MIN', 'PROC_TEMPLATE_ID', 'PRAZO_DIAS', 'SITE'];
+    var permit = ['TELEGRAM_TOKEN', 'TELEGRAM_CHAT', 'PIX_CHAVE', 'PIX_NOME', 'PIX_CIDADE', 'SILENCIO', 'INTERVALO_MIN', 'PROC_TEMPLATE_ID', 'PRAZO_DIAS', 'SITE', 'GEMINI_KEY'];
     var props = PropertiesService.getScriptProperties();
     Object.keys(d.valores || {}).forEach(function (k) { if (permit.indexOf(k) >= 0) props.setProperty(k, String(d.valores[k])); });
     return true;
@@ -438,6 +439,39 @@ function gerarProcuracao(p) {
   var pdf = pasta(p, 'Registro').createFile(Utilities.newBlob(html, 'text/html', 'p.html').getAs('application/pdf')).setName(nome);
   compartilhar(pdf.getId());
   return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'procuracao_modelo', nome: nome, url: pdf.getUrl(), fileId: pdf.getId() });
+}
+
+/* ===================== IA: ler print ou texto e preencher o cadastro (Gemini, plano grátis) ===================== */
+function iaLer(d) {
+  var key = cfg('GEMINI_KEY'); if (!key) throw new Error('Ligue a leitura por IA em Configurações (chave grátis do Google).');
+  var campos = (d.campos || []).map(function (q) { return '- ' + q.id + ': ' + q.t; }).join('\n');
+  var prompt = 'Você lê documentos brasileiros (cartão CNPJ, RG, CNH, comprovante de endereço, contrato social, conversa de WhatsApp, e-mail, assinatura) e extrai dados para um cadastro.\n' +
+    'Preencha SOMENTE os campos abaixo, com o que estiver claramente no conteúdo. Não invente. Campo sem informação: "".\n' +
+    'Regras: CNPJ no formato 00.000.000/0000-00; CPF 000.000.000-00; telefone com DDD; endereço completo numa linha (logradouro, número, complemento, bairro, cidade/UF, CEP); ' +
+    'nomes com maiúsculas e minúsculas normais (não tudo em caixa alta), exceto siglas; razão social como no documento. "nome" e "responsavel"/"proprietario" são a pessoa; "empresa" é o nome fantasia ou, sem ele, a razão social.\n' +
+    'Campos:\n' + campos + '\nResponda apenas um objeto JSON com essas chaves.';
+  var partes = [{ text: prompt }];
+  if (d.imagem) partes.push({ inline_data: { mime_type: d.mime || 'image/jpeg', data: d.imagem } });
+  if (d.texto) partes.push({ text: 'Conteúdo:\n' + String(d.texto).slice(0, 20000) });
+  var corpo = { contents: [{ role: 'user', parts: partes }], generationConfig: { temperature: 0, responseMimeType: 'application/json' } };
+  var modelos = [cfg('GEMINI_MODELO', 'gemini-flash-latest'), 'gemini-2.5-flash', 'gemini-2.0-flash'], ultimo = '';
+  for (var i = 0; i < modelos.length; i++) {
+    var r = UrlFetchApp.fetch('https://generativelanguage.googleapis.com/v1beta/models/' + modelos[i] + ':generateContent?key=' + encodeURIComponent(key),
+      { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), muteHttpExceptions: true });
+    var cod = r.getResponseCode(), j = {}; try { j = JSON.parse(r.getContentText()); } catch (e) {}
+    if (cod === 200) {
+      var t = (((j.candidates || [])[0] || {}).content || {}).parts || [];
+      t = t.map(function (p) { return p.text || ''; }).join('').replace(/^```(json)?|```$/g, '').trim();
+      var o = {}; try { o = JSON.parse(t); } catch (e) { throw new Error('A IA não conseguiu ler. Tente um print mais nítido.'); }
+      var out = {}; Object.keys(o).forEach(function (k) { if (o[k] != null && String(o[k]).trim()) out[k] = String(o[k]).trim(); });
+      return out;
+    }
+    ultimo = (j.error && j.error.message) || ('erro ' + cod);
+    if (cod !== 404 && cod !== 400) break;
+  }
+  if (/API key not valid|API_KEY_INVALID/i.test(ultimo)) throw new Error('A chave da IA não é válida. Confira em Configurações.');
+  if (/quota|RESOURCE_EXHAUSTED/i.test(ultimo)) throw new Error('Limite grátis da IA atingido por agora. Tente de novo em alguns minutos.');
+  throw new Error('IA indisponível: ' + ultimo);
 }
 
 /* ===================== Telegram: avisos insistentes ===================== */
