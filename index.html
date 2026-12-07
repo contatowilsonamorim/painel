@@ -17,7 +17,7 @@ body{margin:0;background:#fff;color:#111;font-family:Montserrat,sans-serif;font-
 a{color:#111;text-decoration:none}
 button,input,select,textarea{font-family:inherit}
 header{border-bottom:1px solid #ECECEC}
-.wrap{max-width:1200px;margin:0 auto;padding:0 32px}
+.wrap{max-width:1440px;margin:0 auto;padding:0 32px}
 header .wrap{padding-top:24px;padding-bottom:24px;display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 .marca{display:flex;align-items:center;gap:12px}
 .wa{width:40px;height:40px;border-radius:10px;background:#fff;color:#111;border:1px solid #E0E0E0;display:flex;align-items:center;justify-content:center}
@@ -74,8 +74,14 @@ label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
 .navb.on{background:#111;color:#fff;border-color:#111}
 .atr{border-color:#D92D20;border-left:6px solid #D92D20;background:#FFF8F7}
 .tagr{background:#D92D20;color:#fff}
-.gr{display:flex;flex-direction:column;gap:12px}
-.gr>h2{margin:0}.gr.r>h2{color:#D92D20}
+.quadro{display:flex;gap:14px;align-items:flex-start;overflow-x:auto;padding-bottom:12px;margin:0 -8px;padding-left:8px;padding-right:8px}
+.col{flex:0 0 300px;background:#F4F4F4;border-radius:16px;padding:12px;display:flex;flex-direction:column;gap:10px}
+.ch{display:flex;align-items:center;justify-content:space-between;padding:4px 4px 2px}
+.ch h2{margin:0;font-size:12px}.ch h2 span{color:#999;margin-left:4px}.col.r .ch h2{color:#D92D20}
+.mais{width:36px;height:36px;border-radius:10px;border:0;background:#111;color:#fff;font-size:22px;line-height:1;cursor:pointer}.mais:hover{background:#333}
+.kc{background:#fff;border:1px solid #E6E6E6;border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:8px}
+.kc b{font-size:14px;line-height:1.35}.kc .muted{font-size:12px}.kc .seg{display:flex}.kc .seg button{flex:1;min-height:36px;padding:0 6px;font-size:11px}
+.kc .btn.s{min-height:36px;padding:0 14px;font-size:12px}
 .seg{display:inline-flex;border:1px solid #E0E0E0;border-radius:10px;overflow:hidden}
 .seg button{min-height:44px;padding:0 14px;border:0;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#555;border-right:1px solid #E0E0E0}
 .seg button:last-child{border-right:0}.seg button.on{background:#111;color:#fff}
@@ -178,24 +184,29 @@ async function pautaAcao(acao, d, ok) {
 }
 function desenhaPauta() {
   const hj = PAU.hoje, am = somaDia(hj, 1), sem = somaDia(hj, 7);
+  const frila = i => i.origem === 'avulso' && !i.clienteId;
   PL = PAU.itens.filter(i => !PFIL || i.clienteId === PFIL);
-  const G = [['Atrasados', i => i.data && i.data < hj, 1], ['Hoje', i => i.data === hj], ['Amanhã', i => i.data === am],
-    ['Próximos 7 dias', i => i.data > am && i.data <= sem], ['Depois', i => i.data > sem], ['Sem data', i => !i.data]];
-  const card = (i, atr) => {
-    const k = PL.indexOf(i), st = STS.indexOf(i.status) >= 0 ? i.status : '';
-    return `<div class="card ped ${atr ? 'atr' : ''}"><div class="i">
-      <span class="muted">${atr ? `<span class="tag tagr">Atrasado desde ${h(ddmm(i.data))}</span> ` : ''}${h([i.cliente, i.servico].filter(Boolean).join(' · '))}${!atr && i.data > am ? ' · ' + h(ddmm(i.data)) : ''}${!st && i.status ? ` <span class="tag">${h(i.status)}</span>` : ''}</span>
+  const C = [['FRILAS WILSON', i => frila(i), 'frila'], ['Atrasados', i => !frila(i) && i.data && i.data < hj, 'atr'], ['Hoje', i => !frila(i) && i.data === hj, hj],
+    ['Amanhã', i => !frila(i) && i.data === am, am], ['Próximos 7 dias', i => !frila(i) && i.data > am && i.data <= sem, somaDia(hj, 2)],
+    ['Depois', i => !frila(i) && i.data > sem, somaDia(hj, 8)], ['Sem data', i => !frila(i) && !i.data, '']];
+  const card = i => {
+    const k = PL.indexOf(i), st = STS.indexOf(i.status) >= 0 ? i.status : '', atr = i.data && i.data < hj;
+    return `<div class="kc ${atr ? 'atr' : ''}">
+      <span class="muted">${atr ? `<span class="tag tagr">Atrasado desde ${h(ddmm(i.data))}</span> ` : ''}${h([i.cliente, i.servico].filter(Boolean).join(' · '))}${!atr && i.data && i.data > am ? ' · ' + h(ddmm(i.data)) : ''}${!st && i.status ? ` <span class="tag">${h(i.status)}</span>` : ''}</span>
       <b>${h(i.titulo)}</b>
-      ${i.trello || i.pasta ? `<span class="row" style="gap:16px;font-size:13px;font-weight:600">${i.pasta ? `<a href="${h(i.pasta)}" target="_blank" rel="noopener">Briefing e arquivos ↗</a>` : ''}${i.trello ? `<a href="${h(i.trello)}" target="_blank" rel="noopener">Trello ↗</a>` : ''}</span>` : ''}</div>
-      <div class="row"><div class="seg" role="group" aria-label="Status">${STS.map(s => `<button data-k="${k}" data-st="${h(s)}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${s}</button>`).join('')}</div>
-        <button class="btn s" data-ok="${k}">Concluir</button>${i.origem !== 'pedido' ? `<button class="btn g s" data-rm="${k}">Excluir</button>` : ''}</div></div>`;
+      ${i.trello || i.pasta ? `<span class="row" style="gap:14px;font-size:12px;font-weight:600">${i.pasta ? `<a href="${h(i.pasta)}" target="_blank" rel="noopener">Briefing ↗</a>` : ''}${i.trello ? `<a href="${h(i.trello)}" target="_blank" rel="noopener">Trello ↗</a>` : ''}</span>` : ''}
+      <div class="seg" role="group" aria-label="Status">${STS.map(s => `<button data-k="${k}" data-st="${h(s)}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${s}</button>`).join('')}</div>
+      <div class="row" style="gap:8px"><button class="btn s" data-ok="${k}">Concluir</button>${i.origem !== 'pedido' ? `<button class="btn g s" data-rm="${k}">Excluir</button>` : ''}</div></div>`;
   };
-  const corpo = G.map(([n, f, r]) => { const l = PL.filter(f); return l.length ? `<div class="gr ${r ? 'r' : ''}"><h2>${n} (${l.length})</h2>${l.map(i => card(i, r)).join('')}</div>` : ''; }).join('');
-  casca('Pauta', `<div class="row sp"><div><h1>Pauta</h1><span class="muted" style="font-size:14px">${new Date(hj + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span></div>
-      <button class="btn" id="novo">+ Novo item</button></div>
+  const cols = C.map(([n, f, p]) => {
+    const l = PL.filter(f); if (p === 'atr' && !l.length) return '';
+    return `<section class="col ${p === 'atr' ? 'r' : ''}"><div class="ch"><h2>${n} <span>${l.length}</span></h2>${p !== 'atr' ? `<button class="mais" data-novo="${h(p)}" aria-label="Novo item em ${h(n)}">+</button>` : ''}</div>
+      ${l.map(card).join('') || '<p class="muted" style="margin:4px 2px">Nada aqui.</p>'}</section>`;
+  }).join('');
+  casca('Pauta', `<div><h1>Pauta</h1><span class="muted" style="font-size:14px">${new Date(hj + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span></div>
     <div class="chips"><button class="chip ${PFIL ? '' : 'on'}" data-pf="">Todos</button>${PAU.clientes.map(c => `<button class="chip ${PFIL === c.id ? 'on' : ''}" data-pf="${h(c.id)}">${h(c.nome)}</button>`).join('')}</div>
-    ${corpo || '<p class="muted">Pauta limpa. Nada pendente.</p>'}`, 1);
-  $('#novo').onclick = novoItem;
+    <div class="quadro">${cols}</div>`, 1);
+  document.querySelectorAll('[data-novo]').forEach(b => b.onclick = () => novoItem(b.dataset.novo));
   document.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { PFIL = b.dataset.pf; desenhaPauta(); });
   document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
     const i = PL[b.dataset.k]; if (i.status === b.dataset.st) return;
@@ -209,18 +220,22 @@ function desenhaPauta() {
   duplo('[data-ok]', 'Confirmar?', i => pautaAcao('pautaStatus', { id: i.id, origem: i.origem, status: 'Concluído' }, 'Concluído: ' + i.titulo));
   duplo('[data-rm]', 'Excluir mesmo?', i => pautaAcao('pautaExcluir', { id: i.id }, 'Excluído: ' + i.titulo));
 }
-function novoItem() {
-  const m = modal(`${tit('Novo item na pauta')}
+function novoItem(p) {
+  const fr = p === 'frila';
+  const m = modal(`${tit(fr ? 'Novo frila' : 'Novo pedido')}
     <label>O que é?<input type="text" id="nt" maxlength="200" placeholder="Ex.: Arte do aniversário da loja"></label>
-    <label>Cliente<select id="nc"><option value="">Nenhum (avulso)</option>${PAU.clientes.map(c => `<option value="${h(c.id)}">${h(c.nome)}</option>`).join('')}</select></label>
-    <label>Data<input type="date" id="nd" value="${PAU.hoje}"></label>
+    ${fr ? '<label>Cliente<input type="text" id="na" maxlength="60" placeholder="Nome do cliente avulso"></label>'
+      : `<label>Cliente<select id="nc"><option value="">Nenhum</option>${PAU.clientes.map(c => `<option value="${h(c.id)}" ${PFIL === c.id ? 'selected' : ''}>${h(c.nome)}</option>`).join('')}</select></label>`}
+    <label>Data<input type="date" id="nd" value="${fr ? PAU.hoje : h(p || '')}"></label>
     <div class="row"><button class="btn" id="ns">Adicionar</button><button class="btn g" id="nx">Cancelar</button></div>`);
   $('#nt', m).focus();
   $('#nx', m).onclick = () => m.remove();
   $('#ns', m).onclick = async () => {
     if (!$('#nt', m).value.trim()) return toast('Escreva o que é o item.');
+    const cid = fr ? '' : $('#nc', m).value;
+    if (!fr && !cid) return toast('Escolha o cliente. Para avulso, use a coluna FRILAS WILSON.');
     $('#ns', m).disabled = true;
-    await pautaAcao('pautaNovo', { titulo: $('#nt', m).value, clienteId: $('#nc', m).value, data: $('#nd', m).value }, 'Adicionado à pauta.');
+    await pautaAcao('pautaNovo', { titulo: $('#nt', m).value, clienteId: cid, cliente: fr ? $('#na', m).value : '', data: $('#nd', m).value }, 'Adicionado à pauta.');
     m.remove();
   };
 }
