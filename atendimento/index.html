@@ -462,7 +462,9 @@ function docValido(n) {
   return false;
 }
 function achaDoc(t, tam) { /* acha CNPJ (14) ou CPF (11) mesmo com pontuação torta do print, e confere os dígitos */
-  for (const m of String(t).match(/\d[\d.\s\/,|\-]{8,26}\d/g) || []) { const n = m.replace(/\D/g, '');
+  const ms = String(t).match(/\d[\d.\s\/,|\-]{8,26}\d/g) || [];
+  for (const m of ms) { const n = m.replace(/\D/g, ''); if (n.length === tam && docValido(n)) return { txt: m, num: n }; } /* número inteiro primeiro */
+  for (const m of ms) { const n = m.replace(/\D/g, '');
     for (let i = 0; i + tam <= n.length; i++) { const c = n.substr(i, tam); if (docValido(c)) return { txt: m, num: c }; } }
   return null;
 }
@@ -509,7 +511,8 @@ async function ocr(file) {
   if (!_tess) _tess = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
     sc.onload = () => Tesseract.createWorker('por').then(ok, erro); sc.onerror = () => erro(new Error('Não consegui carregar o leitor de imagem.')); document.head.appendChild(sc); });
   const w = await _tess; let t = '';
-  for (const lim of [150, 0, 190]) { t += '\n' + (await w.recognize(await prepara(file, lim))).data.text; if (achaDoc(t, 14)) break; }
+  for (const [lim, psm] of [[0, '11'], [150, '11'], [190, '3']]) { await w.setParameters({ tessedit_pageseg_mode: psm });
+    t += '\n' + (await w.recognize(await prepara(file, lim))).data.text; if (achaDoc(t, 14)) break; }
   return t;
 }
 function imgBase64(file) {
@@ -524,7 +527,7 @@ function ligarIA(raiz, campos, preencher) {
     try { let r = o.texto ? await lerTexto(o.texto) : {};
       if (D.config.ia) { try { const ia = await api('ler', Object.assign({ campos }, o)); Object.keys(ia).forEach(k => { if (!r[k]) r[k] = ia[k]; }); } catch (e) { if (!o.texto) throw e; } }
       else if (!o.texto) throw new Error('Cole o texto da mensagem (Ctrl+V).');
-      const ok = {}; campos.forEach(q => { if (r[q.id]) ok[q.id] = r[q.id]; }); r = ok; const n = Object.keys(r).length; if (!n) toast('Não encontrei dados de cadastro nesse conteúdo.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
+      const ok = {}; campos.forEach(q => { if (r[q.id]) ok[q.id] = r[q.id]; }); r = ok; const n = Object.keys(r).length; if (!n) toast('Não encontrei os dados. Cole o número do CNPJ ou do CPF na caixa que eu busco o resto.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
     catch (e) { toast(e.message); } finally { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher automático'; } };
   const arquivo = async f => { if (!f || !/^image\//.test(f.type)) return toast('Use uma imagem (print ou foto).');
     try { if (D.config.ia) return await ler({ imagem: await imgBase64(f), mime: 'image/jpeg' });
