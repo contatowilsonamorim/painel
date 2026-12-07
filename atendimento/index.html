@@ -301,9 +301,12 @@ async function mudarEtapa(p, etapa, abrirZap = true) {
 let TAB = 'resumo';
 function abrir(id, tab) {
   const p = prj(id); if (!p) return; TAB = tab || TAB || 'resumo';
+  if (servs(p).includes('registro')) TAB = ({ registro: 'marca', pagamentos: 'proposta', resumo: 'dados', briefing: 'dados' })[TAB] || TAB;
   const c = cli(p.clienteId), et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), reg = servs(p).includes('registro'), adv = D.papel === 'advogada';
-  const tabs = adv ? [['registro', 'Registro'], ['arquivos', 'Arquivos']]
-    : [['resumo', 'Resumo'], ['proposta', 'Proposta'], ['pagamentos', 'Pagamentos'], ['briefing', 'Briefing'], ['dados', 'Dados'], ['arquivos', 'Arquivos']].concat(reg ? [['registro', 'Registro']] : []).concat([['mais', 'Mais']]);
+  const tabs = reg ? (adv ? [['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos']]
+      : [['dados', 'Dados'], ['proposta', 'Orçamento'], ['os', 'Ordem de Serviço'], ['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos'], ['mais', 'Mais']])
+    : adv ? [['arquivos', 'Arquivos']]
+    : [['resumo', 'Resumo'], ['proposta', 'Orçamento'], ['pagamentos', 'Pagamentos'], ['briefing', 'Briefing'], ['dados', 'Dados'], ['arquivos', 'Arquivos']].concat([['mais', 'Mais']]);
   if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   const old = $('.mod'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'mod';
@@ -324,7 +327,8 @@ function abrir(id, tab) {
   const av = $('#avanca'); if (av) av.onclick = () => mudarEtapa(p, et[i + 1]);
   $('#selEt').onchange = e => mudarEtapa(p, e.target.value, false);
   $$('[data-tab]', m).forEach(b => b.onclick = () => { TAB = b.dataset.tab; abrir(p.id, TAB); });
-  ({ resumo: tabResumo, proposta: tabProposta, pagamentos: tabPagamentos, briefing: tabBriefing, dados: tabDados, arquivos: tabArquivos, registro: tabRegistro, mais: tabMais }[TAB])(p, $('#tabC'));
+  const FN = { resumo: tabResumo, proposta: reg ? tabOrcamento : tabProposta, pagamentos: tabPagamentos, briefing: tabBriefing, dados: tabDados, arquivos: tabArquivos, registro: tabRegistro, mais: tabMais, os: tabOS, marca: tabMarca, procuracao: tabProcuracao };
+  FN[TAB](p, $('#tabC'));
   D.eventos.filter(e => e.projetoId === p.id && !visto(e) && ['dados', 'download'].includes(e.tipo)).forEach(e => { api('visto', { id: e.id }); e.visto = true; });
 }
 function fechar() { const m = $('.mod'); if (m) m.remove(); document.onkeydown = null; render(); }
@@ -404,11 +408,12 @@ function tabDados(p, el) {
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
 }
 
-const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração'], ['os', 'Ordem de serviço'], ['outros', 'Outros']];
+const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração (para assinar)'], ['procuracao_assinada', 'Procuração assinada'], ['os', 'Ordem de serviço'], ['logo', 'Logo da marca'], ['dossie', 'Dossiê do processo'], ['outros', 'Outros']];
 function tabArquivos(p, el) {
   const arq = D.arquivos.filter(x => x.projetoId === p.id).sort((a, b) => new Date(b.quando) - new Date(a.quando));
-  const cats = D.papel === 'advogada' ? CATS.filter(c => ['gru', 'parecer', 'certificado', 'procuracao_modelo', 'outros'].includes(c[0])) : CATS;
-  el.innerHTML = `<div class="box"><h3>Enviar arquivo</h3><div class="row"><select class="campo" id="aCat" style="width:auto">${cats.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+  const cats = D.papel === 'advogada' ? CATS.filter(c => ['gru', 'parecer', 'certificado', 'procuracao_modelo', 'procuracao_assinada', 'logo', 'outros'].includes(c[0])) : CATS;
+  const dos = servs(p).includes('registro') && D.papel === 'admin', ds = docsDe(p, 'dossie').slice(-1)[0];
+  el.innerHTML = (dos ? `<div class="box" style="margin-bottom:14px"><div class="row" style="justify-content:space-between;align-items:center"><div><h3 style="margin:0">Dossiê do processo</h3><p style="color:var(--mu);margin:4px 0 0">Um PDF com tudo: dados, orçamento e pagamentos, ordem de serviço, marca com logo, procuração, arquivos e histórico.${ds ? ` Último: <a href="${h(ds.url)}" target="_blank" rel="noopener">${dt(ds.quando)}</a>` : ''}</p></div><button class="btn" id="gerDos">Gerar dossiê</button></div></div>` : '') + `<div class="box"><h3>Enviar arquivo</h3><div class="row"><select class="campo" id="aCat" style="width:auto">${cats.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
     <input type="file" id="aArq" multiple class="campo" style="flex:1;min-width:200px"><button class="btn" id="aEnv">Enviar</button></div>
     <p style="color:var(--mu);font-size:12px;margin:10px 0 0">Proposta, GRU, parecer, certificado e procuração aparecem no link do cliente. Arquivos grandes de entrega: coloque direto na pasta "Entrega" do cliente no Drive.</p></div>
     <table style="margin-top:14px"><tr><th>Arquivo</th><th>Categoria</th><th>Enviado por</th><th>Data</th></tr>${arq.map(a => `<tr><td><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a></td><td>${h((CATS.find(c => c[0] === a.categoria) || [0, a.categoria])[1])}</td><td>${h(a.origem)}</td><td>${dt(a.quando)}</td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--mu)">Nenhum arquivo ainda.</td></tr>'}</table>`;
@@ -416,30 +421,88 @@ function tabArquivos(p, el) {
     for (const f of fs) { if (f.size > 15 * 1024 * 1024) { toast(f.name + ' passa de 15 MB.'); continue; } const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f); });
       toast('Enviando ' + f.name + '…'); const r = await api('arquivo', { id: p.id, categoria: $('#aCat').value, nome: f.name, tipo: f.type, base64: b64 }); D.arquivos.push(r); }
     toast('Arquivo enviado.'); abrir(p.id, 'arquivos'); };
+  const gd = $('#gerDos', el); if (gd) gd.onclick = async () => { gd.disabled = true; gd.textContent = 'Gerando…';
+    try { const c = cli(p.clienteId), a = await api('pdf', { id: p.id, categoria: 'dossie', nome: 'Dossiê do processo — ' + ((p.registro || {}).marca || c.empresa || c.nome), html: htmlDossie(p) }); D.arquivos.push(a); toast('Dossiê gerado.'); window.open(a.url, '_blank'); abrir(p.id, 'arquivos'); }
+    catch (e) { toast(e.message); gd.disabled = false; gd.textContent = 'Gerar dossiê'; } };
 }
 
-function tabRegistro(p, el) {
-  const r = p.registro || {}, resp = (D.respostas.find(x => x.projetoId === p.id && x.servico === 'registro') || {}).dados || {}, c = cli(p.clienteId);
-  const doc = cat => D.arquivos.filter(a => a.projetoId === p.id && a.categoria === cat);
-  const linhaDoc = (t, cat, extra) => `<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><span>${t}</span><span>${doc(cat).map(a => `<a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a>`).join(' · ') || extra || '<span class="st">pendente</span>'}</span></div>`;
-  el.innerHTML = `<div class="g2"><div class="box"><h3>Processo</h3>
-    <label class="f">Marca<input class="campo" data-r="marca" value="${h(r.marca || resp.marca || '')}"></label><div style="height:8px"></div>
-    <label class="f">Classe(s)<input class="campo" data-r="classe" value="${h(r.classe || '')}"></label><div style="height:8px"></div>
+/* ---------- Registro de marca: Dados › Orçamento › Ordem de Serviço › Marca › Procuração › Arquivos ---------- */
+const docsDe = (p, cat) => D.arquivos.filter(a => a.projetoId === p.id && a.categoria === cat);
+const linhaDocP = (p, t, cat, extra) => `<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><span>${t}</span><span>${docsDe(p, cat).map(a => `<a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a>`).join(' · ') || extra || '<span class="st">pendente</span>'}</span></div>`;
+const primeiro = c => String(c.nome || '').split(' ')[0];
+function gerarDoc(btn, acao, dados, texto, tab, p) {
+  btn.onclick = async () => { const t0 = btn.textContent; btn.disabled = true; btn.textContent = 'Gerando…';
+    try { const a = await api(acao, dados); D.arquivos.push(a); toast(texto); abrir(p.id, tab); } catch (e) { toast(e.message); btn.disabled = false; btn.textContent = t0; } };
+}
+function tabOrcamento(p, el) {
+  el.innerHTML = '<div id="tbP"></div><h3 style="margin:22px 0 10px">Pagamentos</h3><div id="tbG"></div>';
+  tabProposta(p, $('#tbP', el)); tabPagamentos(p, $('#tbG', el));
+}
+function tabOS(p, el) {
+  const c = cli(p.clienteId), os = docsDe(p, 'os'), adm = D.papel === 'admin';
+  el.innerHTML = `<div class="box"><h3>Ordem de serviço</h3><p style="color:var(--mu);margin-top:0">Gerada com os dados do cliente (aba Dados), o orçamento e a marca. Preencha essas abas antes de gerar.</p>
+    ${linhaDocP(p, 'Documento', 'os', adm ? '<button class="btn pq" id="gerOS">Gerar ordem de serviço</button>' : '')}
+    ${os.length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:12px 0 0"><a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p, 'os', 'Olá, ' + primeiro(c) + '! Segue a ordem de serviço do registro da sua marca:\n' + os.slice(-1)[0].url + '\n\nAcompanhe tudo pelo seu link: ' + linkCli(p))}">Enviar OS no WhatsApp</a>${adm ? '<button class="btn gh" id="gerOS">Gerar de novo</button>' : ''}</div>` : ''}</div>`;
+  const b = $('#gerOS', el); if (b) gerarDoc(b, 'os', { id: p.id, servicoTxt: servs(p).map(servNome).join(' + ') }, 'Ordem de serviço gerada.', 'os', p);
+}
+function tabMarca(p, el) {
+  const r = p.registro || {}, c = cli(p.clienteId), d = c.dados || {}, resp = (D.respostas.find(x => x.projetoId === p.id && x.servico === 'registro') || {}).dados || {};
+  const logos = docsDe(p, 'logo'), lg = logos.slice(-1)[0], logoCli = [].concat(d.logo || resp.logo || []).filter(x => x && x.url);
+  el.innerHTML = `<div class="g2"><div class="box"><h3>Marca</h3>
+    <label class="f">Nome da marca<input class="campo" data-r="marca" value="${h(r.marca || resp.marca || d.marca || '')}"></label><div style="height:8px"></div>
+    <label class="f">Segmento(s) de atuação<textarea class="campo" data-r="segmentos" rows="2" placeholder="Ex.: intermediação de negócios, tecnologia financeira">${h(r.segmentos || resp.atividade || d.atividade || '')}</textarea></label><div style="height:8px"></div>
+    <label class="f">Classe(s) NICE<input class="campo" data-r="classe" value="${h(r.classe || '')}" placeholder="Ex.: 35, 36 e 42"></label>
+    <p style="font-size:12px;margin:6px 0 0"><a href="https://nclpub.wipo.int/" target="_blank" rel="noopener">Consultar a Classificação de Nice</a></p>
+    <h3 style="margin-top:18px">Logo</h3>
+    ${lg ? `<div class="row" style="gap:14px;align-items:center"><img src="https://drive.google.com/thumbnail?id=${h(lg.fileId)}&sz=w300" alt="" style="max-width:150px;max-height:90px;background:#fff;border-radius:8px;padding:8px" onerror="this.style.display='none'"><a href="${h(lg.url)}" target="_blank" rel="noopener">${h(lg.nome)}</a></div>` : logoCli.length ? `<p>Enviado pelo cliente: ${logoCli.map(x => `<a href="${h(x.url)}" target="_blank" rel="noopener">${h(x.nome || 'logo')}</a>`).join(' · ')}</p>` : '<p style="color:var(--mu);margin:0 0 6px">Nenhum logo anexado.</p>'}
+    <label class="btn gh" style="margin-top:8px;display:inline-block">${lg ? 'Trocar logo' : 'Anexar logo'}<input type="file" id="lgArq" accept="image/*,application/pdf" hidden></label></div>
+    <div class="box"><h3>Processo no INPI</h3>
     <label class="f">Resultado da viabilidade<select class="campo" data-r="viabilidade">${['', 'Marca liberada', 'Liberada com ressalvas', 'Não recomendada'].map(v => `<option ${r.viabilidade === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label><div style="height:8px"></div>
     <label class="f">Nº do processo no INPI<input class="campo" data-r="processo" value="${h(r.processo || '')}"></label><div style="height:8px"></div>
     <label class="f">Recado que aparece para o cliente<textarea class="campo" data-r="notasCliente">${h(r.notasCliente || '')}</textarea></label><div style="height:8px"></div>
     <label class="f">Notas internas (só você e a advogada)<textarea class="campo" data-r="notas">${h(r.notas || '')}</textarea></label>
-    <button class="btn" style="margin-top:12px" id="rSalvar">Salvar</button></div>
-    <div class="box"><h3>Documentos</h3>${linhaDoc('Ordem de serviço', 'os', D.papel === 'admin' ? '<button class="btn pq" id="gerOS">Gerar ordem de serviço</button>' : '')}
-      ${doc('os').length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)"><a class="btn pq" target="_blank" rel="noopener" href="${zapLink(p, 'os', 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Segue a ordem de serviço do registro da sua marca:\n' + doc('os').slice(-1)[0].url + '\n\nAcompanhe tudo pelo seu link: ' + linkCli(p))}">Enviar OS no WhatsApp</a>${D.papel === 'admin' ? '<button class="btn gh pq" id="gerOS">Gerar de novo</button>' : ''}</div>` : ''}
-      ${linhaDoc('Parecer de viabilidade', 'parecer')}${linhaDoc('GRU do INPI', 'gru')}${linhaDoc('Procuração', 'procuracao_modelo', D.papel === 'admin' ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
-      ${doc('procuracao_modelo').length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)"><a class="btn pq" target="_blank" rel="noopener" href="${zapLink(p, 'procuracao', 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Segue a procuração para o registro da sua marca, já com os seus dados. É só assinar e me devolver por aqui:\n' + doc('procuracao_modelo').slice(-1)[0].url)}">Enviar ao cliente no WhatsApp</a>${D.papel === 'admin' ? '<button class="btn gh pq" id="gerProc">Gerar de novo</button>' : ''}</div>` : ''}
-      ${linhaDoc('Certificado', 'certificado')}
-      <h3 style="margin-top:16px">Titular</h3>${kv(ATD.servico('registro').titular.map(q => [q.t, (c.dados || {})[q.id]]))}
-      <p style="color:var(--mu);font-size:12px">Para anexar parecer, GRU ou certificado, use a aba Arquivos.</p></div></div>`;
-  $('#rSalvar').onclick = async () => { const campos = {}; $$('[data-r]', el).forEach(x => campos[x.dataset.r] = x.value.trim()); await api('registro', { id: p.id, campos }); p.registro = Object.assign(r, campos); toast('Registro salvo.'); };
-  const go = $('#gerOS'); if (go) go.onclick = async () => { go.disabled = true; go.textContent = 'Gerando…'; try { const a = await api('os', { id: p.id, servicoTxt: servs(p).map(servNome).join(' + ') }); D.arquivos.push(a); toast('Ordem de serviço gerada.'); abrir(p.id, 'registro'); } catch (e) { toast(e.message); go.disabled = false; go.textContent = 'Gerar ordem de serviço'; } };
-  const g = $('#gerProc'); if (g) g.onclick = async () => { g.disabled = true; g.textContent = 'Gerando…'; try { const a = await api('procuracao', { id: p.id }); D.arquivos.push(a); toast('Procuração gerada.'); abrir(p.id, 'registro'); } catch (e) { toast(e.message); g.disabled = false; g.textContent = 'Gerar com os dados'; } };
+    <div style="margin-top:12px">${linhaDocP(p, 'Parecer de viabilidade', 'parecer')}${linhaDocP(p, 'GRU do INPI', 'gru')}${linhaDocP(p, 'Certificado', 'certificado')}</div>
+    <p style="color:var(--mu);font-size:12px">Parecer, GRU e certificado: anexe na aba Arquivos.</p></div></div>
+    <button class="btn" style="margin-top:14px" id="rSalvar">Salvar marca e processo</button>`;
+  $('#rSalvar', el).onclick = async () => { const campos = {}; $$('[data-r]', el).forEach(x => campos[x.dataset.r] = x.value.trim()); await api('registro', { id: p.id, campos }); p.registro = Object.assign(r, campos); toast('Salvo.'); };
+  $('#lgArq', el).onchange = async e => { const f = e.target.files[0]; if (!f) return; if (f.size > 15 * 1024 * 1024) return toast('O arquivo passa de 15 MB.');
+    const b64 = await new Promise(ok => { const rd = new FileReader(); rd.onload = () => ok(String(rd.result).split(',')[1]); rd.readAsDataURL(f); });
+    toast('Enviando o logo…'); const a = await api('arquivo', { id: p.id, categoria: 'logo', nome: f.name, tipo: f.type, base64: b64 }); D.arquivos.push(a); toast('Logo anexado.'); abrir(p.id, 'marca'); };
+}
+const tabRegistro = tabMarca;
+function tabProcuracao(p, el) {
+  const c = cli(p.clienteId), pr = docsDe(p, 'procuracao_modelo'), adm = D.papel === 'admin';
+  el.innerHTML = `<div class="g2"><div class="box"><h3>Procuração</h3><p style="color:var(--mu);margin-top:0">Gerada com os dados do titular e a marca. Você envia ao cliente pelo WhatsApp para assinar e devolver.</p>
+    ${linhaDocP(p, 'Documento', 'procuracao_modelo', adm ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
+    ${pr.length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:12px 0 0"><a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p, 'procuracao', 'Olá, ' + primeiro(c) + '! Segue a procuração para o registro da sua marca, já com os seus dados. É só assinar e me devolver por aqui:\n' + pr.slice(-1)[0].url)}">Enviar ao cliente no WhatsApp</a>${adm ? '<button class="btn gh" id="gerProc">Gerar de novo</button>' : ''}</div>` : ''}
+    <p style="color:var(--mu);font-size:12px;margin-top:14px">Recebeu assinada? Anexe na aba Arquivos, categoria "Procuração assinada".</p></div>
+    <div class="box"><h3>Titular</h3>${kv(ATD.servico('registro').titular.filter(q => !['marca', 'atividade', 'logo'].includes(q.id)).map(q => [q.t, (c.dados || {})[q.id]]))}<p style="color:var(--mu);font-size:12px">Para corrigir, use a aba Dados.</p></div></div>`;
+  const b = $('#gerProc', el); if (b) gerarDoc(b, 'procuracao', { id: p.id }, 'Procuração gerada.', 'procuracao', p);
+}
+/* Dossiê: um PDF com tudo o que está no processo */
+function htmlDossie(p) {
+  const c = cli(p.clienteId), d = c.dados || {}, r = p.registro || {}, pr = p.proposta || {}, e = s => h(String(s == null ? '' : s)) || '—';
+  const linha = (k, v) => `<tr><td class="k">${k}</td><td>${v}</td></tr>`, tab = rows => `<table>${rows.join('')}</table>`;
+  const pg = D.pagamentos.filter(x => x.projetoId === p.id), arq = D.arquivos.filter(x => x.projetoId === p.id).sort((a, b) => new Date(a.quando) - new Date(b.quando));
+  const evs = D.eventos.filter(x => x.projetoId === p.id).sort((a, b) => new Date(a.quando) - new Date(b.quando));
+  const docLink = cat => { const a = arq.filter(x => x.categoria === cat).slice(-1)[0]; return a ? `<a href="${h(a.url)}">${h(a.nome)}</a> · ${dt(a.quando)}` : '—'; };
+  const et = p.etapas || [];
+  return `<html><head><meta charset="utf-8"><style>@page{size:A4;margin:18mm 16mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10pt;color:#111;line-height:1.45}
+    .top{width:100%;border-bottom:2px solid #111;margin-bottom:14px}.top td{border:none;padding:0 0 10px;vertical-align:bottom}.marca{font-weight:bold;font-size:13pt}.marca small{display:block;font-weight:normal;color:#555;font-size:9pt}
+    h1{font-size:16pt;margin:0}.num{text-align:right;font-size:9pt;color:#555}h2{font-size:9pt;letter-spacing:1.5px;color:#E2551F;margin:18px 0 6px;text-transform:uppercase}
+    table{width:100%;border-collapse:collapse}td{padding:5px 8px;border-bottom:1px solid #e6e6e6;vertical-align:top}td.k{width:32%;color:#555}.vl{text-align:right;white-space:nowrap}a{color:#111}
+    .rod{margin-top:22px;font-size:8.5pt;color:#777;border-top:1px solid #e3e3e3;padding-top:8px}</style></head><body>
+    <table class="top"><tr><td class="marca">Wilson Amorim<small>Comunicação Estratégica</small></td><td class="num"><h1>Dossiê do processo</h1>Registro de marca · ${e(r.marca || c.empresa)} · ${new Date().toLocaleDateString('pt-BR')}</td></tr></table>
+    <h2>Situação</h2>${tab([linha('Etapa atual', e(etNome(p.etapa)) + (et.length ? ` (${et.indexOf(p.etapa) + 1} de ${et.length})` : '')), linha('Aberto em', dt(p.criado)), linha('Link do cliente', `<a href="${h(linkCli(p))}">${h(linkCli(p))}</a>`)])}
+    <h2>1. Dados do cliente</h2>${tab([['Contato', c.nome], ['Empresa', c.empresa], ['WhatsApp', c.whatsapp], ['E-mail', c.email || d.email], ['Razão social', d.razao], ['CNPJ / CPF', d.cnpj || d.doc], ['Endereço', d.endereco], ['CEP', d.cep], ['Proprietário / responsável', d.proprietario || d.responsavel], ['CPF do proprietário', d.cpf || d.cpf_resp], ['Nacionalidade, estado civil, profissão e RG', d.estado_civil], ['Telefone', d.telefone]].map(([k, v]) => linha(k, e(v))))}
+    <h2>2. Orçamento</h2>${tab((pr.itens || []).filter(i => i && (i.desc || i.valor)).map(i => `<tr><td>${e(i.desc)}</td><td class="vl">${i.valor ? brl(i.valor) : ''}</td></tr>`).concat([`<tr><td><b>Total</b></td><td class="vl"><b>${brl(pr.total || p.valor)}</b></td></tr>`]).concat(p.aprovadoEm ? [linha('Aprovado em', dt(p.aprovadoEm))] : []))}
+    ${pg.length ? tab(pg.map(x => `<tr><td>${e(x.descricao)}</td><td>${x.status === 'confirmado' ? 'Pago em ' + dt(x.pagoEm) : x.status === 'enviado' ? 'Comprovante enviado' : 'Pendente'}</td><td class="vl">${brl(x.valor)}</td></tr>`)) : ''}
+    <h2>3. Ordem de serviço</h2>${tab([linha('Documento', docLink('os'))])}
+    <h2>4. Marca</h2><div style="margin:4px 0 10px">{{LOGO}}</div>${tab([linha('Nome da marca', e(r.marca)), linha('Segmento(s)', e(r.segmentos)), linha('Classe(s) NICE', e(r.classe)), linha('Viabilidade', e(r.viabilidade)), linha('Parecer de viabilidade', docLink('parecer')), linha('Nº do processo no INPI', e(r.processo)), linha('GRU', docLink('gru')), linha('Certificado', docLink('certificado'))])}
+    <h2>5. Procuração</h2>${tab([linha('Gerada', docLink('procuracao_modelo')), linha('Assinada', docLink('procuracao_assinada'))])}
+    <h2>6. Arquivos</h2>${arq.filter(x => x.categoria !== 'dossie').length ? tab(arq.filter(x => x.categoria !== 'dossie').map(x => `<tr><td><a href="${h(x.url)}">${h(x.nome)}</a></td><td>${h((CATS.find(k => k[0] === x.categoria) || [0, x.categoria])[1])}</td><td class="vl">${dt(x.quando)}</td></tr>`)) : '<p>—</p>'}
+    ${evs.length ? `<h2>Histórico</h2>${tab(evs.map(x => `<tr><td style="width:18%">${dt(x.quando)}</td><td>${h(ROT[x.tipo] || x.tipo)}${x.resumo ? ' · ' + h(String(x.resumo).replace(/https?:\/\/\S+/g, '').trim()) : ''}</td></tr>`))}` : ''}
+    <div class="rod">Wilson Amorim | Comunicação Estratégica · WhatsApp (12) 99660-2626 · wilsonamorim.com.br${r.notas ? '' : ''}</div></body></html>`;
 }
 
 function tabMais(p, el) {

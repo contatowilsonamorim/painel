@@ -53,6 +53,7 @@ function rotear(d) {
   if (a.indexOf('cliente.') === 0) return acaoCliente(a.slice(8), d);
   /* Painel (com senha) */
   if (a === 'adm.ler') { papel(d.chave); return iaLer(d); }
+  if (a === 'adm.pdf') { if (papel(d.chave) !== 'admin') throw new Error('Sem permissão.'); return gerarPdfHtml(achar('projetos', d.id), d); }
   if (a === 'adm.os') { if (papel(d.chave) !== 'admin') throw new Error('Sem permissão.'); return gerarOS(achar('projetos', d.id), d); }
   if (a.indexOf('adm.') === 0) return acaoAdm(a.slice(4), d, papel(d.chave));
   throw new Error('Ação desconhecida.');
@@ -440,6 +441,20 @@ function gerarProcuracao(p) {
   var pdf = pasta(p, 'Registro').createFile(Utilities.newBlob(html, 'text/html', 'p.html').getAs('application/pdf')).setName(nome);
   compartilhar(pdf.getId());
   return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'procuracao_modelo', nome: nome, url: pdf.getUrl(), fileId: pdf.getId() });
+}
+
+/* ===================== PDF a partir de HTML montado no painel (dossiê) ===================== */
+function gerarPdfHtml(p, d) {
+  if (!p) throw new Error('Projeto não encontrado.');
+  var html = String(d.html || '');
+  if (html.indexOf('{{LOGO}}') >= 0) {
+    var lg = ler('arquivos').filter(function (x) { return x.projetoId === p.id && x.categoria === 'logo' && x.fileId; }).pop(), src = '';
+    if (lg) { try { var b = DriveApp.getFileById(lg.fileId).getBlob(); if (/^image\//.test(b.getContentType())) src = 'data:' + b.getContentType() + ';base64,' + Utilities.base64Encode(b.getBytes()); } catch (e) {} }
+    html = html.split('{{LOGO}}').join(src ? '<img src="' + src + '" style="max-width:260px;max-height:140px">' : '<span style="color:#999">Logo não anexado</span>');
+  }
+  var nome = String(d.nome || 'Documento') + '.pdf', cat = String(d.categoria || 'outros');
+  var pdf = pasta(p, 'Documentos').createFile(Utilities.newBlob(html, 'text/html', 'doc.html').getAs('application/pdf')).setName(nome);
+  return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: cat, nome: nome, url: pdf.getUrl(), fileId: pdf.getId() });
 }
 
 /* ===================== Ordem de serviço (PDF) ===================== */
