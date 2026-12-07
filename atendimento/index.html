@@ -604,6 +604,7 @@ function telaConfig() {
 /* ---------- Início ---------- */
 if (DEMO) $('#demo').innerHTML = '<div class="demo">Modo demonstração · dados de exemplo salvos só neste navegador · <button class="lnk" style="color:inherit" onclick="ATD_DEMO.reiniciar();location.reload()">reiniciar exemplo</button></div>';
 ROTA = (location.hash || '#responder').slice(1) || 'responder';
+{ const m = location.hash.match(/k=([^&]+)/); if (m) { CHAVE = decodeURIComponent(m[1]); mem.set('atd-chave', CHAVE); history.replaceState(null, '', location.pathname); } }
 if (CHAVE) carregar().catch(() => login()); else login();
 </script>
 </body>
