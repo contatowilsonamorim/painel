@@ -53,6 +53,7 @@ function rotear(d) {
   if (a.indexOf('cliente.') === 0) return acaoCliente(a.slice(8), d);
   /* Painel (com senha) */
   if (a === 'adm.ler') { papel(d.chave); return iaLer(d); }
+  if (a === 'adm.os') { if (papel(d.chave) !== 'admin') throw new Error('Sem permissão.'); return gerarOS(achar('projetos', d.id), d); }
   if (a.indexOf('adm.') === 0) return acaoAdm(a.slice(4), d, papel(d.chave));
   throw new Error('Ação desconhecida.');
 }
@@ -260,7 +261,7 @@ function visaoCliente(p, c) {
   var pags = ler('pagamentos').filter(function (x) { return x.projetoId === p.id; }).map(function (x) {
     return { id: x.id, descricao: x.descricao, valor: Number(x.valor) || 0, vencimento: x.vencimento, status: x.status };
   });
-  var arqs = ler('arquivos').filter(function (x) { return x.projetoId === p.id && x.origem !== 'cliente' && ['gru', 'parecer', 'procuracao_modelo', 'certificado', 'proposta'].indexOf(x.categoria) >= 0; })
+  var arqs = ler('arquivos').filter(function (x) { return x.projetoId === p.id && x.origem !== 'cliente' && ['gru', 'parecer', 'procuracao_modelo', 'certificado', 'proposta', 'os'].indexOf(x.categoria) >= 0; })
     .map(function (x) { return { categoria: x.categoria, nome: x.nome, url: x.url }; });
   var entrega = null;
   if (p.etapa === 'entrega' || p.etapa === 'finalizado' || p.etapa === 'certificado') {
@@ -439,6 +440,49 @@ function gerarProcuracao(p) {
   var pdf = pasta(p, 'Registro').createFile(Utilities.newBlob(html, 'text/html', 'p.html').getAs('application/pdf')).setName(nome);
   compartilhar(pdf.getId());
   return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'procuracao_modelo', nome: nome, url: pdf.getUrl(), fileId: pdf.getId() });
+}
+
+/* ===================== Ordem de serviço (PDF) ===================== */
+function gerarOS(p, d) {
+  if (!p) throw new Error('Projeto não encontrado.');
+  var c = achar('clientes', p.clienteId), t = json(c.dados, {}), pr = json(p.proposta, {}), reg = json(p.registro, {});
+  function v(x) { x = String(x == null ? '' : x).trim(); return x ? x.replace(/&/g, '&amp;').replace(/</g, '&lt;') : '<span style="color:#999">—</span>'; }
+  var hoje = agora(), num = 'OS ' + Utilities.formatDate(hoje, 'America/Sao_Paulo', 'yyyy') + '-' + String(p.id).slice(0, 5).toUpperCase();
+  var data = Utilities.formatDate(hoje, 'America/Sao_Paulo', 'dd/MM/yyyy');
+  var ehReg = String(p.servicos || '').indexOf('registro') >= 0;
+  var itens = (pr.itens || []).filter(function (i) { return i && (i.desc || i.valor); });
+  if (!itens.length) itens = [{ desc: d.servicoTxt || 'Serviço', valor: pr.total || p.valor || '' }];
+  var total = Number(pr.total || p.valor) || itens.reduce(function (a, i) { return a + (Number(i.valor) || 0); }, 0);
+  var pct = Number(pr.entradaPct); if (isNaN(pct)) pct = ehReg ? 100 : 50;
+  var pag = pct >= 100 ? 'Pagamento integral via PIX' : 'Entrada de ' + pct + '% (' + brl(total * pct / 100) + ') via PIX e saldo de ' + (100 - pct) + '% (' + brl(total - total * pct / 100) + ') na entrega';
+  var linha = function (a, b) { return '<tr><td class="k">' + a + '</td><td>' + b + '</td></tr>'; };
+  var cond = [];
+  if (ehReg) {
+    cond.push('O serviço compreende a pesquisa de viabilidade, o preparo e o protocolo do pedido de registro da marca no INPI e o acompanhamento do processo até a decisão final, conduzidos pela advogada parceira Dra. Edvânia Praça Ferreira Lopes (OAB/RJ 144036).');
+    cond.push('As taxas oficiais do INPI (GRU) não estão incluídas neste valor e são pagas pelo contratante diretamente ao INPI, no início do pedido e na concessão do registro.');
+    cond.push('A concessão do registro é decisão exclusiva do INPI. O contratante será informado de cada etapa pelo seu link de acompanhamento.');
+    cond.push('Atenção a golpes: cobranças de taxas por boleto, e-mail ou carta que não venham pelo seu link de acompanhamento não são enviadas por nós.');
+  }
+  if (pr.prazo) cond.push('Prazo: ' + v(pr.prazo) + '.');
+  if (pr.condicoes) String(pr.condicoes).split(/\n+/).forEach(function (l) { if (l.trim()) cond.push(v(l)); });
+  cond.push('Esta ordem de serviço é aceita pelo contratante com a aprovação da proposta e o pagamento.');
+  var html = '<html><head><meta charset="utf-8"><style>@page{size:A4;margin:20mm 18mm}body{font-family:Arial,Helvetica,sans-serif;font-size:10.5pt;color:#111;line-height:1.5}' +
+    '.top{width:100%;border-bottom:2px solid #111;margin-bottom:18px}.top td{border:none;padding:0 0 10px;vertical-align:bottom}.marca{font-weight:bold;font-size:13pt}.marca small{display:block;font-weight:normal;color:#555;font-size:9pt}' +
+    'h1{font-size:16pt;margin:0}.num{text-align:right;font-size:9.5pt;color:#555}h2{font-size:9pt;letter-spacing:1.5px;color:#E2551F;margin:20px 0 6px;text-transform:uppercase}' +
+    'table{width:100%;border-collapse:collapse}td{padding:6px 8px;border-bottom:1px solid #e3e3e3;vertical-align:top}td.k{width:34%;color:#555}.it td{border-bottom:1px solid #e3e3e3}.it td.vl{text-align:right;white-space:nowrap}' +
+    '.tot td{font-weight:bold;border-top:2px solid #111;border-bottom:none}ol{margin:4px 0 0 18px;padding:0}li{margin:0 0 6px}.rod{margin-top:28px;font-size:8.5pt;color:#777;border-top:1px solid #e3e3e3;padding-top:8px}</style></head><body>' +
+    '<table class="top"><tr><td class="marca">Wilson Amorim<small>Comunicação Estratégica</small></td><td class="num"><h1>Ordem de Serviço</h1>' + num + ' · ' + data + '</td></tr></table>' +
+    '<h2>Contratante</h2><table>' + linha('Razão social / nome', v(t.razao || c.empresa || c.nome)) + linha('CNPJ / CPF', v(t.cnpj || t.doc)) + linha('Endereço', v(t.endereco)) +
+    linha('Responsável', v(t.responsavel || t.proprietario || c.nome)) + linha('CPF do responsável', v(t.cpf_resp || t.cpf)) + linha('E-mail', v(t.email || c.email)) + linha('WhatsApp', v(t.whatsapp || t.telefone || c.whatsapp)) + '</table>' +
+    '<h2>Serviço contratado</h2><table>' + linha('Serviço', v(d.servicoTxt)) + (ehReg ? linha('Marca', v(reg.marca || t.marca)) + linha('Classe(s) no INPI', v(reg.classe)) : '') + (p.titulo ? linha('Projeto', v(p.titulo)) : '') + '</table>' +
+    '<h2>Investimento</h2><table class="it">' + itens.map(function (i) { return '<tr><td>' + v(i.desc) + '</td><td class="vl">' + (i.valor ? brl(i.valor) : '') + '</td></tr>'; }).join('') +
+    '<tr class="tot"><td>Total</td><td class="vl">' + brl(total) + '</td></tr></table><p style="margin:8px 0 0">' + pag + '.</p>' +
+    '<h2>Condições</h2><ol>' + cond.map(function (x) { return '<li>' + x + '</li>'; }).join('') + '</ol>' +
+    '<div class="rod">Wilson Amorim | Comunicação Estratégica · WhatsApp (12) 99660-2626 · wilsonamorim.com.br · @wilsonamorimbr</div></body></html>';
+  var nome = 'Ordem de Serviço — ' + String(t.razao || c.empresa || c.nome) + '.pdf';
+  var pdf = pasta(p, 'Documentos').createFile(Utilities.newBlob(html, 'text/html', 'os.html').getAs('application/pdf')).setName(nome);
+  compartilhar(pdf.getId());
+  return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'os', nome: nome, url: pdf.getUrl(), fileId: pdf.getId() });
 }
 
 /* ===================== IA: ler print ou texto e preencher o cadastro (Gemini, plano grátis) ===================== */

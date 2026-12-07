@@ -404,7 +404,7 @@ function tabDados(p, el) {
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
 }
 
-const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração'], ['outros', 'Outros']];
+const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração'], ['os', 'Ordem de serviço'], ['outros', 'Outros']];
 function tabArquivos(p, el) {
   const arq = D.arquivos.filter(x => x.projetoId === p.id).sort((a, b) => new Date(b.quando) - new Date(a.quando));
   const cats = D.papel === 'advogada' ? CATS.filter(c => ['gru', 'parecer', 'certificado', 'procuracao_modelo', 'outros'].includes(c[0])) : CATS;
@@ -430,12 +430,15 @@ function tabRegistro(p, el) {
     <label class="f">Recado que aparece para o cliente<textarea class="campo" data-r="notasCliente">${h(r.notasCliente || '')}</textarea></label><div style="height:8px"></div>
     <label class="f">Notas internas (só você e a advogada)<textarea class="campo" data-r="notas">${h(r.notas || '')}</textarea></label>
     <button class="btn" style="margin-top:12px" id="rSalvar">Salvar</button></div>
-    <div class="box"><h3>Documentos</h3>${linhaDoc('Parecer de viabilidade', 'parecer')}${linhaDoc('GRU do INPI', 'gru')}${linhaDoc('Procuração', 'procuracao_modelo', D.papel === 'admin' ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
+    <div class="box"><h3>Documentos</h3>${linhaDoc('Ordem de serviço', 'os', D.papel === 'admin' ? '<button class="btn pq" id="gerOS">Gerar ordem de serviço</button>' : '')}
+      ${doc('os').length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)"><a class="btn pq" target="_blank" rel="noopener" href="${zapLink(p, 'os', 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Segue a ordem de serviço do registro da sua marca:\n' + doc('os').slice(-1)[0].url + '\n\nAcompanhe tudo pelo seu link: ' + linkCli(p))}">Enviar OS no WhatsApp</a>${D.papel === 'admin' ? '<button class="btn gh pq" id="gerOS">Gerar de novo</button>' : ''}</div>` : ''}
+      ${linhaDoc('Parecer de viabilidade', 'parecer')}${linhaDoc('GRU do INPI', 'gru')}${linhaDoc('Procuração', 'procuracao_modelo', D.papel === 'admin' ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
       ${doc('procuracao_modelo').length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)"><a class="btn pq" target="_blank" rel="noopener" href="${zapLink(p, 'procuracao', 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Segue a procuração para o registro da sua marca, já com os seus dados. É só assinar e me devolver por aqui:\n' + doc('procuracao_modelo').slice(-1)[0].url)}">Enviar ao cliente no WhatsApp</a>${D.papel === 'admin' ? '<button class="btn gh pq" id="gerProc">Gerar de novo</button>' : ''}</div>` : ''}
       ${linhaDoc('Certificado', 'certificado')}
       <h3 style="margin-top:16px">Titular</h3>${kv(ATD.servico('registro').titular.map(q => [q.t, (c.dados || {})[q.id]]))}
       <p style="color:var(--mu);font-size:12px">Para anexar parecer, GRU ou certificado, use a aba Arquivos.</p></div></div>`;
   $('#rSalvar').onclick = async () => { const campos = {}; $$('[data-r]', el).forEach(x => campos[x.dataset.r] = x.value.trim()); await api('registro', { id: p.id, campos }); p.registro = Object.assign(r, campos); toast('Registro salvo.'); };
+  const go = $('#gerOS'); if (go) go.onclick = async () => { go.disabled = true; go.textContent = 'Gerando…'; try { const a = await api('os', { id: p.id, servicoTxt: servs(p).map(servNome).join(' + ') }); D.arquivos.push(a); toast('Ordem de serviço gerada.'); abrir(p.id, 'registro'); } catch (e) { toast(e.message); go.disabled = false; go.textContent = 'Gerar ordem de serviço'; } };
   const g = $('#gerProc'); if (g) g.onclick = async () => { g.disabled = true; g.textContent = 'Gerando…'; try { const a = await api('procuracao', { id: p.id }); D.arquivos.push(a); toast('Procuração gerada.'); abrir(p.id, 'registro'); } catch (e) { toast(e.message); g.disabled = false; g.textContent = 'Gerar com os dados'; } };
 }
 
