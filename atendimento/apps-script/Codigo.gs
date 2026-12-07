@@ -1,0 +1,521 @@
+/**
+ * ATENDIMENTO · Wilson Amorim — API (Google Apps Script)
+ * Clientes avulsos: orçamento, proposta, ordem de serviço, pagamento, briefing,
+ * produção, entrega, registro de marca, comunicados e avisos insistentes no Telegram.
+ * 100% gratuito: Planilha Google + Drive + Apps Script + Telegram.
+ *
+ * Instalação: veja INSTALAR.md. Depois de colar este código, rode a função "instalar" uma vez.
+ */
+
+var ABAS = {
+  clientes:    ['id', 'criado', 'nome', 'empresa', 'whatsapp', 'email', 'dados', 'obs'],
+  projetos:    ['id', 'token', 'clienteId', 'servicos', 'titulo', 'etapas', 'etapa', 'status', 'valor', 'proposta', 'aprovadoEm',
+                'orcamento', 'registro', 'pastaId', 'entregaAte', 'entregaVista', 'lembrete30', 'criado', 'atualizado'],
+  eventos:     ['id', 'quando', 'projetoId', 'tipo', 'resumo', 'visto', 'avisos', 'ultimoAviso'],
+  respostas:   ['id', 'quando', 'projetoId', 'servico', 'dados', 'final'],
+  pagamentos:  ['id', 'projetoId', 'descricao', 'valor', 'vencimento', 'status', 'comprovante', 'pagoEm'],
+  arquivos:    ['id', 'quando', 'projetoId', 'origem', 'categoria', 'nome', 'url', 'fileId'],
+  comunicados: ['id', 'criado', 'tipo', 'titulo', 'texto', 'inicio', 'fim', 'ativo']
+};
+
+/* ID da planilha "Atendimento · Base" (o script também funciona colado dentro da própria planilha). */
+var PLANILHA_ID = '1FPaIbbauu00B0ZWyCQSydQoTuvBKPzfmcREH9f8rGMY';
+function planilha() { try { var a = SpreadsheetApp.getActive(); if (a) return a; } catch (e) {} return SpreadsheetApp.openById(PLANILHA_ID); }
+
+var ROTULO_EVENTO = { orcamento: 'Novo orçamento', aprovacao: 'Proposta aprovada', dados: 'Dados recebidos', briefing: 'Briefing recebido',
+  comprovante: 'Comprovante enviado', assinatura: 'Procuração assinada', duvida: 'Mensagem do cliente', download: 'Arquivos baixados',
+  lembrete: 'Lembrete', arquivo: 'Arquivo recebido' };
+
+/* ===================== Entrada ===================== */
+
+function doGet() { return saida({ ok: true, dados: 'Atendimento API no ar' }); }
+
+function doPost(e) {
+  var lock = LockService.getScriptLock();
+  try {
+    var d = JSON.parse(e.postData.contents || '{}');
+    lock.waitLock(20000);
+    var r = rotear(d);
+    return saida({ ok: true, dados: r === undefined ? null : r });
+  } catch (err) {
+    return saida({ ok: false, erro: String(err && err.message || err) });
+  } finally {
+    try { lock.releaseLock(); } catch (x) {}
+  }
+}
+
+function saida(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
+
+function rotear(d) {
+  var a = String(d.acao || '');
+  /* Público (sem senha) */
+  if (a === 'orcamento') return orcamento(d);
+  if (a.indexOf('cliente.') === 0) return acaoCliente(a.slice(8), d);
+  /* Painel (com senha) */
+  if (a.indexOf('adm.') === 0) return acaoAdm(a.slice(4), d, papel(d.chave));
+  throw new Error('Ação desconhecida.');
+}
+
+/* ===================== Configuração ===================== */
+
+function cfg(k, padrao) { var v = PropertiesService.getScriptProperties().getProperty(k); return v == null || v === '' ? padrao : v; }
+function papel(chave) {
+  chave = String(chave || '');
+  if (chave && chave === cfg('ADMIN_KEY')) return 'admin';
+  if (chave && chave === cfg('ADV_KEY')) return 'advogada';
+  throw new Error('SENHA: senha inválida.');
+}
+
+/** Rode uma vez: cria as abas, a pasta no Drive, as senhas e os gatilhos. */
+function instalar() {
+  var ss = planilha();
+  Object.keys(ABAS).forEach(function (n) {
+    var sh = ss.getSheetByName(n) || ss.insertSheet(n);
+    if (sh.getLastRow() === 0) { sh.appendRow(ABAS[n]); sh.setFrozenRows(1); sh.getRange(1, 1, 1, ABAS[n].length).setFontWeight('bold'); }
+  });
+  var p = PropertiesService.getScriptProperties();
+  if (!cfg('ADMIN_KEY')) p.setProperty('ADMIN_KEY', 'wa-' + Utilities.getUuid().slice(0, 8));
+  if (!cfg('ADV_KEY')) p.setProperty('ADV_KEY', 'adv-' + Utilities.getUuid().slice(0, 8));
+  if (!cfg('PASTA_RAIZ_ID')) p.setProperty('PASTA_RAIZ_ID', DriveApp.createFolder('Atendimento · Clientes avulsos').getId());
+  var padroes = { PIX_CHAVE: '57063967000130', PIX_NOME: 'WILSON AMORIM', PIX_CIDADE: 'SAO JOSE DOS CAMPOS', SILENCIO: '21-7',
+    INTERVALO_MIN: '10', SITE: 'https://www.wilsonamorim.com.br', PAINEL: 'https://painel.wilsonamorim.com.br/atendimento/', PRAZO_DIAS: '180' };
+  Object.keys(padroes).forEach(function (k) { if (!cfg(k)) p.setProperty(k, padroes[k]); });
+  ScriptApp.getProjectTriggers().forEach(function (t) { ScriptApp.deleteTrigger(t); });
+  ScriptApp.newTrigger('insistir').timeBased().everyMinutes(10).create();
+  ScriptApp.newTrigger('rotinaDiaria').timeBased().atHour(8).everyDays(1).create();
+  var sh1 = ss.getSheetByName('Sheet1') || ss.getSheetByName('Página1'); if (sh1 && ss.getSheets().length > 1 && sh1.getLastRow() === 0) ss.deleteSheet(sh1);
+  Logger.log('Pronto. Senha do painel: ' + cfg('ADMIN_KEY') + ' | Senha da advogada: ' + cfg('ADV_KEY'));
+}
+
+/* ===================== Planilha ===================== */
+
+var CACHE = {};
+function aba(n) { return planilha().getSheetByName(n); }
+function ler(n) {
+  if (CACHE[n]) return CACHE[n];
+  var sh = aba(n), v = sh.getDataRange().getValues(), cab = v.shift() || ABAS[n];
+  CACHE[n] = v.filter(function (l) { return l[0] !== ''; }).map(function (l, i) {
+    var o = { _linha: i + 2 }; cab.forEach(function (c, j) { o[c] = l[j]; }); return o;
+  });
+  return CACHE[n];
+}
+function achar(n, id) { var l = ler(n); for (var i = 0; i < l.length; i++) if (String(l[i].id) === String(id)) return l[i]; return null; }
+function gravar(n, o) {
+  var cab = ABAS[n], sh = aba(n), linha = cab.map(function (c) { var v = o[c]; return v == null ? '' : (typeof v === 'object' && !(v instanceof Date) ? JSON.stringify(v) : v); });
+  var ex = o.id ? achar(n, o.id) : null;
+  if (!o.id) o.id = novoId();
+  if (ex) { sh.getRange(ex._linha, 1, 1, cab.length).setValues([linha]); Object.keys(o).forEach(function (k) { ex[k] = o[k]; }); }
+  else { linha[0] = o.id; sh.appendRow(linha); CACHE[n] = null; }
+  return o;
+}
+function json(v, padrao) { if (v && typeof v === 'object') return v; try { return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
+function novoId() { return Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
+function agora() { return new Date(); }
+
+/* ===================== Regras de projeto ===================== */
+
+var FLUXO = ['orcamento', 'proposta', 'os', 'pagamento', 'briefing', 'producao', 'apresentacao', 'entrega', 'finalizado'];
+var FLUXO_REGISTRO = ['viabilidade', 'pagamento', 'titular', 'gru1', 'procuracao', 'protocolo', 'acompanhamento', 'gru2', 'certificado'];
+
+function etapasPara(servicos) { return servicos.length === 1 && servicos[0] === 'registro' ? FLUXO_REGISTRO : FLUXO; }
+function proxima(p) { var e = json(p.etapas, FLUXO), i = e.indexOf(p.etapa); return i >= 0 && i < e.length - 1 ? e[i + 1] : p.etapa; }
+function ehRegistro(p) { return String(p.servicos).split(',').indexOf('registro') >= 0; }
+
+function evento(projetoId, tipo, resumo) {
+  var ev = gravar('eventos', { quando: agora(), projetoId: projetoId, tipo: tipo, resumo: resumo, visto: false, avisos: 0, ultimoAviso: '' });
+  var p = achar('projetos', projetoId), c = p ? achar('clientes', p.clienteId) : null;
+  telegram('🔔 *' + (ROTULO_EVENTO[tipo] || tipo) + '*\n' + (c ? (c.nome + (c.empresa ? ' · ' + c.empresa : '')) + '\n' : '') + resumo, ev.id);
+  ev.avisos = 1; ev.ultimoAviso = agora(); gravar('eventos', ev);
+  return ev;
+}
+
+function linkCliente(p) { return cfg('SITE', '') + '/atendimento/cliente/?c=' + p.token; }
+
+function pasta(p, sub) {
+  var raiz = DriveApp.getFolderById(cfg('PASTA_RAIZ_ID')), f;
+  if (p.pastaId) { try { f = DriveApp.getFolderById(p.pastaId); } catch (e) { f = null; } }
+  if (!f) {
+    var c = achar('clientes', p.clienteId) || {};
+    f = raiz.createFolder((c.empresa || c.nome || 'Cliente') + ' — ' + (p.titulo || p.servicos) + ' (' + Utilities.formatDate(agora(), 'America/Sao_Paulo', 'yyyy-MM') + ')');
+    p.pastaId = f.getId(); gravar('projetos', p);
+  }
+  if (!sub) return f;
+  var it = f.getFoldersByName(sub);
+  return it.hasNext() ? it.next() : f.createFolder(sub);
+}
+
+function salvarArquivo(p, origem, categoria, nome, tipo, base64) {
+  if (!base64) throw new Error('Arquivo vazio.');
+  var bytes = Utilities.base64Decode(String(base64).replace(/^data:[^,]+,/, ''));
+  if (bytes.length > 15 * 1024 * 1024) throw new Error('Arquivo maior que 15 MB. Envie um link do arquivo no campo de texto.');
+  var sub = { briefing: 'Briefing', comprovante: 'Comprovantes', procuracao: 'Registro', gru: 'Registro', parecer: 'Registro',
+    certificado: 'Registro', entrega: 'Entrega', dados: 'Documentos' }[categoria] || 'Outros';
+  var f = pasta(p, sub).createFile(Utilities.newBlob(bytes, tipo || 'application/octet-stream', String(nome || 'arquivo').slice(0, 120)));
+  return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: origem, categoria: categoria, nome: f.getName(), url: f.getUrl(), fileId: f.getId() });
+}
+
+function compartilhar(fileId) {
+  try { DriveApp.getFileById(fileId).setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) {}
+}
+
+/* ===================== Público: orçamento ===================== */
+
+function orcamento(d) {
+  if (d.site) return { token: 'ok' }; /* robô */
+  var nome = String(d.nome || '').trim(), zap = String(d.whatsapp || '').replace(/\D/g, '');
+  if (!nome || zap.length < 10) throw new Error('Informe nome e WhatsApp com DDD.');
+  var servicos = (d.servicos || []).filter(String);
+  if (!servicos.length) throw new Error('Escolha pelo menos um serviço.');
+  var c = null;
+  ler('clientes').forEach(function (x) { if (String(x.whatsapp).replace(/\D/g, '') === zap) c = x; });
+  if (!c) c = gravar('clientes', { criado: agora(), nome: nome, empresa: d.empresa || '', whatsapp: zap, email: d.email || '', dados: {} });
+  var etapas = etapasPara(servicos);
+  var p = gravar('projetos', { token: novoId() + novoId().slice(0, 4), clienteId: c.id, servicos: servicos.join(','), titulo: d.titulo || '',
+    etapas: etapas, etapa: etapas[0], status: 'ativo', valor: '', proposta: '', orcamento: { respostas: d.respostas || [], pecas: d.pecas || [] },
+    registro: {}, criado: agora(), atualizado: agora() });
+  evento(p.id, 'orcamento', servicos.join(', ') + (d.empresa ? ' · ' + d.empresa : ''));
+  return { token: p.token, link: linkCliente(p) };
+}
+
+/* ===================== Público: link do cliente ===================== */
+
+function porToken(t) {
+  var l = ler('projetos');
+  for (var i = 0; i < l.length; i++) if (String(l[i].token) === String(t) && l[i].status !== 'excluido') return l[i];
+  throw new Error('Link inválido ou expirado. Fale com a gente pelo WhatsApp.');
+}
+
+function acaoCliente(a, d) {
+  var p = porToken(d.token), c = achar('clientes', p.clienteId), reg = json(p.registro, {});
+  if (a === 'ver') return visaoCliente(p, c);
+
+  if (a === 'aprovar') {
+    if (p.etapa !== 'proposta') return visaoCliente(p, c);
+    var pr = json(p.proposta, {});
+    p.aprovadoEm = agora(); p.etapa = proxima(p); p.atualizado = agora(); gravar('projetos', p);
+    gerarPagamentos(p, pr);
+    evento(p.id, 'aprovacao', 'Proposta aprovada pelo link' + (pr.total ? ' · ' + brl(pr.total) : ''));
+    return visaoCliente(p, c);
+  }
+  if (a === 'dados') {
+    var dados = d.dados || {};
+    c.dados = Object.assign(json(c.dados, {}), dados);
+    if (dados.email) c.email = dados.email;
+    gravar('clientes', c);
+    if (p.etapa === 'os' || p.etapa === 'titular') { p.etapa = proxima(p); p.atualizado = agora(); gravar('projetos', p); }
+    evento(p.id, 'dados', p.etapa === 'gru1' ? 'Dados do titular para a procuração' : 'Dados para a ordem de serviço');
+    return visaoCliente(p, c);
+  }
+  if (a === 'briefing') {
+    var r = null;
+    ler('respostas').forEach(function (x) { if (x.projetoId === p.id && x.servico === d.servico) r = x; });
+    r = gravar('respostas', { id: r && r.id, quando: agora(), projetoId: p.id, servico: d.servico, dados: d.dados || {}, final: !!d.final });
+    if (d.final) {
+      var faltam = String(p.servicos).split(',').filter(function (s) {
+        if (s === 'registro' && !ehSoRegistro(p)) return false;
+        return !ler('respostas').some(function (x) { return x.projetoId === p.id && x.servico === s && (x.final === true || x.final === 'TRUE'); });
+      });
+      if (!faltam.length && p.etapa === 'briefing') { p.etapa = proxima(p); p.atualizado = agora(); gravar('projetos', p); }
+      evento(p.id, 'briefing', 'Briefing de ' + d.servico + (faltam.length ? ' (faltam: ' + faltam.join(', ') + ')' : ' · completo'));
+    }
+    return visaoCliente(p, c);
+  }
+  if (a === 'arquivo') {
+    var cat = d.categoria || 'briefing';
+    if (['briefing', 'comprovante', 'procuracao', 'dados'].indexOf(cat) < 0) cat = 'briefing';
+    var arq = salvarArquivo(p, 'cliente', cat, d.nome, d.tipo, d.base64);
+    if (cat === 'comprovante') {
+      var pg = d.pagamentoId ? achar('pagamentos', d.pagamentoId) : null;
+      if (pg) { pg.status = 'enviado'; pg.comprovante = arq.url; gravar('pagamentos', pg); }
+      evento(p.id, 'comprovante', (pg ? pg.descricao + ' · ' + brl(pg.valor) : 'Comprovante') + ' · ' + arq.url);
+    }
+    if (cat === 'procuracao') {
+      reg.procuracaoAssinada = arq.url; reg.procuracaoEm = agora(); p.registro = reg; gravar('projetos', p);
+      evento(p.id, 'assinatura', 'Procuração assinada enviada · ' + arq.url);
+    }
+    return { url: arq.url, nome: arq.nome };
+  }
+  if (a === 'download') {
+    p.entregaVista = agora(); gravar('projetos', p);
+    evento(p.id, 'download', 'Cliente confirmou o download dos arquivos');
+    marcarVistosTipo(p.id, 'download');
+    return visaoCliente(p, c);
+  }
+  if (a === 'mensagem') {
+    var t = String(d.texto || '').trim(); if (!t) throw new Error('Escreva a mensagem.');
+    evento(p.id, 'duvida', t.slice(0, 500));
+    return true;
+  }
+  throw new Error('Ação desconhecida.');
+}
+
+function ehSoRegistro(p) { return String(p.servicos) === 'registro'; }
+
+function visaoCliente(p, c) {
+  var reg = json(p.registro, {}), etapas = json(p.etapas, FLUXO), i = etapas.indexOf(p.etapa);
+  var depois = function (e) { var k = etapas.indexOf(e); return k >= 0 && i >= k; };
+  var resp = {};
+  ler('respostas').forEach(function (x) { if (x.projetoId === p.id) resp[x.servico] = { dados: json(x.dados, {}), final: x.final === true || x.final === 'TRUE' }; });
+  var pags = ler('pagamentos').filter(function (x) { return x.projetoId === p.id; }).map(function (x) {
+    return { id: x.id, descricao: x.descricao, valor: Number(x.valor) || 0, vencimento: x.vencimento, status: x.status };
+  });
+  var arqs = ler('arquivos').filter(function (x) { return x.projetoId === p.id && x.origem !== 'cliente' && ['gru', 'parecer', 'procuracao_modelo', 'certificado', 'proposta'].indexOf(x.categoria) >= 0; })
+    .map(function (x) { return { categoria: x.categoria, nome: x.nome, url: x.url }; });
+  var entrega = null;
+  if (p.etapa === 'entrega' || p.etapa === 'finalizado' || p.etapa === 'certificado') {
+    var ate = p.entregaAte ? new Date(p.entregaAte) : null;
+    if (!ate || ate > agora()) {
+      entrega = { ate: ate ? ate.toISOString() : null, vista: !!p.entregaVista, arquivos: [] , pasta: '' };
+      try {
+        var f = pasta(p, 'Entrega'); entrega.pasta = f.getUrl();
+        var it = f.getFiles();
+        while (it.hasNext()) { var x = it.next(); entrega.arquivos.push({ nome: x.getName(), tamanho: x.getSize(), url: 'https://drive.google.com/uc?export=download&id=' + x.getId(), ver: x.getUrl() }); }
+      } catch (e) {}
+    } else entrega = { expirado: true };
+  }
+  return {
+    cliente: { nome: c.nome, empresa: c.empresa, dados: json(c.dados, {}), whatsapp: c.whatsapp, email: c.email },
+    projeto: { titulo: p.titulo, servicos: String(p.servicos).split(','), etapas: etapas, etapa: p.etapa, status: p.status, aprovadoEm: p.aprovadoEm },
+    proposta: depois(etapas.indexOf('proposta') >= 0 ? 'proposta' : 'pagamento') && p.proposta ? json(p.proposta, null) : null,
+    respostas: resp, pagamentos: pags, arquivos: arqs, entrega: entrega,
+    registro: { classe: reg.classe || '', processo: reg.processo || '', viabilidade: reg.viabilidade || '', procuracaoAssinada: !!reg.procuracaoAssinada, notas: reg.notasCliente || '' },
+    pix: { chave: cfg('PIX_CHAVE', ''), nome: cfg('PIX_NOME', ''), cidade: cfg('PIX_CIDADE', '') },
+    avisos: avisosAtivos()
+  };
+}
+
+function gerarPagamentos(p, pr) {
+  var total = Number(pr.total) || 0; if (!total) return;
+  var ja = ler('pagamentos').some(function (x) { return x.projetoId === p.id; }); if (ja) return;
+  var pct = Number(pr.entradaPct); if (isNaN(pct)) pct = 50;
+  if (pct >= 100) { gravar('pagamentos', { projetoId: p.id, descricao: 'Pagamento integral', valor: total, vencimento: '', status: 'pendente' }); return; }
+  var ent = Math.round(total * pct) / 100;
+  gravar('pagamentos', { projetoId: p.id, descricao: 'Entrada ' + pct + '%', valor: ent, vencimento: '', status: 'pendente' });
+  if (pct > 0) gravar('pagamentos', { projetoId: p.id, descricao: 'Saldo ' + (100 - pct) + '% (na entrega)', valor: Math.round((total - ent) * 100) / 100, vencimento: '', status: 'pendente' });
+}
+
+function avisosAtivos() {
+  var hoje = agora();
+  return ler('comunicados').filter(function (x) {
+    if (!(x.ativo === true || x.ativo === 'TRUE')) return false;
+    var i = x.inicio ? new Date(x.inicio) : null, f = x.fim ? new Date(x.fim) : null;
+    if (f) f.setHours(23, 59, 59);
+    return (!i || i <= hoje) && (!f || f >= hoje);
+  }).map(function (x) { return { tipo: x.tipo, titulo: x.titulo, texto: x.texto }; });
+}
+
+/* ===================== Painel ===================== */
+
+function acaoAdm(a, d, quem) {
+  var adv = quem === 'advogada';
+  var permitidasAdv = ['tudo', 'visto', 'registro', 'arquivo', 'etapa'];
+  if (adv && permitidasAdv.indexOf(a) < 0) throw new Error('Sem permissão.');
+
+  if (a === 'tudo') {
+    var proj = ler('projetos').filter(function (p) { return p.status !== 'excluido' && (!adv || ehRegistro(p)); });
+    var ids = {}; proj.forEach(function (p) { ids[p.id] = 1; });
+    var limpa = function (l) { return l.map(function (o) { var r = {}; Object.keys(o).forEach(function (k) { if (k !== '_linha') r[k] = o[k]; }); return r; }); };
+    return {
+      papel: quem,
+      projetos: limpa(proj).map(function (p) { ['etapas', 'proposta', 'orcamento', 'registro'].forEach(function (k) { p[k] = json(p[k], null); }); return p; }),
+      clientes: limpa(ler('clientes').filter(function (c) { return !adv || proj.some(function (p) { return p.clienteId === c.id; }); })).map(function (c) { c.dados = json(c.dados, {}); return c; }),
+      eventos: limpa(ler('eventos').filter(function (e) { return ids[e.projetoId]; })).slice(-400),
+      respostas: adv ? limpa(ler('respostas').filter(function (r) { return ids[r.projetoId] && r.servico === 'registro'; })).map(function (r) { r.dados = json(r.dados, {}); return r; })
+                     : limpa(ler('respostas')).map(function (r) { r.dados = json(r.dados, {}); return r; }),
+      pagamentos: adv ? [] : limpa(ler('pagamentos')),
+      arquivos: limpa(ler('arquivos').filter(function (x) { return ids[x.projetoId]; })),
+      comunicados: adv ? [] : limpa(ler('comunicados')),
+      config: adv ? {} : { site: cfg('SITE'), pix: cfg('PIX_CHAVE'), telegram: !!cfg('TELEGRAM_TOKEN') && !!cfg('TELEGRAM_CHAT'), silencio: cfg('SILENCIO'), intervalo: cfg('INTERVALO_MIN'), prazo: cfg('PRAZO_DIAS') },
+      agora: agora()
+    };
+  }
+  if (a === 'visto') {
+    (d.ids || [d.id]).forEach(function (id) { var e = achar('eventos', id); if (e) { e.visto = true; gravar('eventos', e); } });
+    return true;
+  }
+  if (a === 'criar') {
+    var cl = d.clienteId ? achar('clientes', d.clienteId) : gravar('clientes', { criado: agora(), nome: d.nome, empresa: d.empresa || '', whatsapp: String(d.whatsapp || '').replace(/\D/g, ''), email: d.email || '', dados: {} });
+    var servs = (d.servicos || []).filter(String), et = etapasPara(servs);
+    var np = gravar('projetos', { token: novoId() + novoId().slice(0, 4), clienteId: cl.id, servicos: servs.join(','), titulo: d.titulo || '', etapas: et,
+      etapa: d.etapa || et[0], status: 'ativo', valor: d.valor || '', proposta: '', orcamento: {}, registro: {}, criado: agora(), atualizado: agora() });
+    return { id: np.id, token: np.token, link: linkCliente(np) };
+  }
+  var p = d.id ? achar('projetos', d.id) : null;
+  if (a === 'salvar') {
+    if (!p) throw new Error('Projeto não encontrado.');
+    ['titulo', 'valor', 'status', 'proposta', 'servicos', 'etapas'].forEach(function (k) { if (d[k] !== undefined) p[k] = d[k]; });
+    if (d.proposta && d.proposta.total) p.valor = d.proposta.total;
+    p.atualizado = agora(); gravar('projetos', p);
+    return true;
+  }
+  if (a === 'etapa') {
+    if (!p) throw new Error('Projeto não encontrado.');
+    if (adv && !ehRegistro(p)) throw new Error('Sem permissão.');
+    p.etapa = d.etapa; p.atualizado = agora();
+    if (d.etapa === 'entrega' && !p.entregaAte) {
+      var dias = Number(cfg('PRAZO_DIAS', 180)), ate = agora(); ate.setDate(ate.getDate() + dias);
+      p.entregaAte = ate; p.lembrete30 = '';
+      var fe = pasta(p, 'Entrega'); fe.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+    }
+    if (d.etapa === 'finalizado' || d.etapa === 'certificado') p.status = d.etapa === 'finalizado' ? 'finalizado' : p.status;
+    gravar('projetos', p);
+    return { link: linkCliente(p), entregaAte: p.entregaAte };
+  }
+  if (a === 'pagamento') {
+    var pg = d.pagamento || {};
+    if (pg.remover) { var x = achar('pagamentos', pg.id); if (x) { aba('pagamentos').deleteRow(x._linha); CACHE.pagamentos = null; } return true; }
+    if (pg.status === 'confirmado' && !pg.pagoEm) pg.pagoEm = agora();
+    var salvo = gravar('pagamentos', Object.assign(achar('pagamentos', pg.id) || {}, pg));
+    if (pg.status === 'confirmado') {
+      var pp = achar('projetos', salvo.projetoId);
+      if (pp && pp.etapa === 'pagamento' && /entrada|integral/i.test(salvo.descricao)) { pp.etapa = proxima(pp); pp.atualizado = agora(); gravar('projetos', pp); }
+      marcarVistosTipo(salvo.projetoId, 'comprovante');
+    }
+    return true;
+  }
+  if (a === 'registro') {
+    if (!p) throw new Error('Projeto não encontrado.');
+    p.registro = Object.assign(json(p.registro, {}), d.campos || {}); p.atualizado = agora(); gravar('projetos', p);
+    return true;
+  }
+  if (a === 'arquivo') {
+    if (!p) throw new Error('Projeto não encontrado.');
+    var cat = d.categoria || 'outros';
+    var arq = salvarArquivo(p, adv ? 'advogada' : 'wilson', cat, d.nome, d.tipo, d.base64);
+    if (['gru', 'parecer', 'certificado', 'procuracao_modelo', 'proposta', 'entrega'].indexOf(cat) >= 0) compartilhar(arq.fileId);
+    if (adv) evento(p.id, 'arquivo', 'A advogada anexou: ' + arq.nome);
+    return arq;
+  }
+  if (a === 'procuracao') {
+    if (!p) throw new Error('Projeto não encontrado.');
+    return gerarProcuracao(p);
+  }
+  if (a === 'cliente') {
+    var cc = achar('clientes', d.clienteId); if (!cc) throw new Error('Cliente não encontrado.');
+    ['nome', 'empresa', 'whatsapp', 'email', 'obs'].forEach(function (k) { if (d[k] !== undefined) cc[k] = d[k]; });
+    if (d.dados) cc.dados = Object.assign(json(cc.dados, {}), d.dados);
+    gravar('clientes', cc); return true;
+  }
+  if (a === 'comunicado') {
+    var cm = d.comunicado || {};
+    if (cm.remover) { var y = achar('comunicados', cm.id); if (y) { aba('comunicados').deleteRow(y._linha); CACHE.comunicados = null; } return true; }
+    if (!cm.criado) cm.criado = agora();
+    return gravar('comunicados', Object.assign(achar('comunicados', cm.id) || {}, cm));
+  }
+  if (a === 'excluir') { if (!p) throw new Error('Projeto não encontrado.'); p.status = 'excluido'; gravar('projetos', p); return true; }
+  if (a === 'config') {
+    var permit = ['TELEGRAM_TOKEN', 'TELEGRAM_CHAT', 'PIX_CHAVE', 'PIX_NOME', 'PIX_CIDADE', 'SILENCIO', 'INTERVALO_MIN', 'PROC_TEMPLATE_ID', 'PRAZO_DIAS', 'SITE'];
+    var props = PropertiesService.getScriptProperties();
+    Object.keys(d.valores || {}).forEach(function (k) { if (permit.indexOf(k) >= 0) props.setProperty(k, String(d.valores[k])); });
+    return true;
+  }
+  if (a === 'telegramTeste') {
+    if (!cfg('TELEGRAM_CHAT')) descobrirChat();
+    telegram('✅ Avisos do *Atendimento* ligados. A cada novo pedido você recebe uma mensagem aqui, e ela se repete até você marcar como visto.', null);
+    return { chat: cfg('TELEGRAM_CHAT', '') };
+  }
+  throw new Error('Ação desconhecida.');
+}
+
+function marcarVistosTipo(projetoId, tipo) {
+  ler('eventos').forEach(function (e) { if (e.projetoId === projetoId && e.tipo === tipo && !(e.visto === true || e.visto === 'TRUE')) { e.visto = true; gravar('eventos', e); } });
+}
+
+/* ===================== Procuração (modelo da advogada) ===================== */
+/* Crie um Google Doc com os marcadores {{RAZAO}} {{DOC}} {{ENDERECO}} {{PROPRIETARIO}} {{CPF}} {{ESTADO_CIVIL}}
+   {{EMAIL}} {{TELEFONE}} {{MARCA}} {{CIDADE_DATA}} e informe o ID dele em Configurações (PROC_TEMPLATE_ID). */
+function gerarProcuracao(p) {
+  var id = cfg('PROC_TEMPLATE_ID'); if (!id) throw new Error('Configure o modelo de procuração (ID do Google Doc) em Configurações.');
+  var c = achar('clientes', p.clienteId), t = json(c.dados, {}), reg = json(p.registro, {});
+  var resp = null; ler('respostas').forEach(function (x) { if (x.projetoId === p.id && x.servico === 'registro') resp = json(x.dados, {}); });
+  var copia = DriveApp.getFileById(id).makeCopy('Procuração — ' + (t.razao || c.empresa || c.nome), pasta(p, 'Registro'));
+  var doc = DocumentApp.openById(copia.getId()), corpo = doc.getBody();
+  var mapa = { RAZAO: t.razao, DOC: t.cnpj || t.doc, ENDERECO: t.endereco, PROPRIETARIO: t.proprietario || t.responsavel, CPF: t.cpf || t.cpf_resp,
+    ESTADO_CIVIL: t.estado_civil, EMAIL: t.email || c.email, TELEFONE: t.telefone || c.whatsapp, MARCA: (resp && resp.marca) || reg.marca || '',
+    CIDADE_DATA: 'São José dos Campos, ' + Utilities.formatDate(agora(), 'America/Sao_Paulo', "dd 'de' MMMM 'de' yyyy") };
+  Object.keys(mapa).forEach(function (k) { corpo.replaceText('\\{\\{' + k + '\\}\\}', String(mapa[k] || '______________')); });
+  doc.saveAndClose();
+  var pdf = pasta(p, 'Registro').createFile(copia.getAs('application/pdf')).setName('Procuração — ' + (t.razao || c.nome) + '.pdf');
+  compartilhar(pdf.getId());
+  return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'procuracao_modelo', nome: pdf.getName(), url: pdf.getUrl(), fileId: pdf.getId() });
+}
+
+/* ===================== Telegram: avisos insistentes ===================== */
+
+function telegram(texto, eventoId) {
+  var tk = cfg('TELEGRAM_TOKEN'), chat = cfg('TELEGRAM_CHAT');
+  if (!tk || !chat) return;
+  var corpo = { chat_id: chat, text: texto, parse_mode: 'Markdown', disable_web_page_preview: true };
+  var botoes = [[{ text: 'Abrir painel', url: cfg('PAINEL', 'https://painel.wilsonamorim.com.br/atendimento/') }]];
+  if (eventoId) botoes[0].unshift({ text: '✓ Visto', callback_data: 'v:' + eventoId });
+  corpo.reply_markup = { inline_keyboard: botoes };
+  try {
+    var url = 'https://api.telegram.org/bot' + tk + '/sendMessage';
+    var r = UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), muteHttpExceptions: true });
+    if (r.getResponseCode() !== 200) { delete corpo.parse_mode; corpo.text = texto.replace(/[*_\x60]/g, ''); UrlFetchApp.fetch(url, { method: 'post', contentType: 'application/json', payload: JSON.stringify(corpo), muteHttpExceptions: true }); }
+  } catch (e) {}
+}
+
+function descobrirChat() {
+  var tk = cfg('TELEGRAM_TOKEN'); if (!tk) throw new Error('Informe o token do robô do Telegram.');
+  var r = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + tk + '/getUpdates', { muteHttpExceptions: true }).getContentText());
+  var ult = (r.result || []).filter(function (u) { return u.message; }).pop();
+  if (!ult) throw new Error('Abra o robô no Telegram, envie "oi" para ele e tente de novo.');
+  PropertiesService.getScriptProperties().setProperty('TELEGRAM_CHAT', String(ult.message.chat.id));
+}
+
+function emSilencio() {
+  var s = String(cfg('SILENCIO', '21-7')).split('-'), h = Number(Utilities.formatDate(agora(), 'America/Sao_Paulo', 'H'));
+  var a = Number(s[0]), b = Number(s[1]); if (isNaN(a) || isNaN(b)) return false;
+  return a > b ? (h >= a || h < b) : (h >= a && h < b);
+}
+
+/** Gatilho a cada 10 min: lê os "Visto" do Telegram e repete os avisos pendentes. */
+function insistir() {
+  var tk = cfg('TELEGRAM_TOKEN'); if (!tk) return;
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(5000)) return;
+  try {
+    var props = PropertiesService.getScriptProperties(), off = Number(props.getProperty('TG_OFFSET') || 0);
+    var r = JSON.parse(UrlFetchApp.fetch('https://api.telegram.org/bot' + tk + '/getUpdates?offset=' + (off + 1), { muteHttpExceptions: true }).getContentText());
+    (r.result || []).forEach(function (u) {
+      off = Math.max(off, u.update_id);
+      var cb = u.callback_query;
+      if (cb && /^v:/.test(cb.data)) {
+        var e = achar('eventos', cb.data.slice(2)); if (e) { e.visto = true; gravar('eventos', e); }
+        UrlFetchApp.fetch('https://api.telegram.org/bot' + tk + '/answerCallbackQuery', { method: 'post', payload: { callback_query_id: cb.id, text: 'Marcado como visto' }, muteHttpExceptions: true });
+      }
+      if (u.message && /^\/vistos?/i.test(u.message.text || '')) ler('eventos').forEach(function (e) { if (!(e.visto === true || e.visto === 'TRUE')) { e.visto = true; gravar('eventos', e); } });
+    });
+    props.setProperty('TG_OFFSET', String(off));
+    if (emSilencio()) return;
+    var min = Number(cfg('INTERVALO_MIN', 10)) * 60000, t = agora().getTime();
+    ler('eventos').forEach(function (e) {
+      if (e.visto === true || e.visto === 'TRUE' || ['download', 'lembrete'].indexOf(e.tipo) >= 0) return;
+      var ult = e.ultimoAviso ? new Date(e.ultimoAviso).getTime() : 0;
+      if (t - ult < min - 30000) return;
+      var p = achar('projetos', e.projetoId), c = p ? achar('clientes', p.clienteId) : null;
+      var espera = Math.round((t - new Date(e.quando).getTime()) / 60000);
+      telegram('⏰ *Ainda esperando resposta* (' + (espera < 60 ? espera + ' min' : Math.round(espera / 60) + ' h') + ')\n' + (ROTULO_EVENTO[e.tipo] || e.tipo) + (c ? ' · ' + c.nome : '') + '\n' + e.resumo, e.id);
+      e.avisos = Number(e.avisos || 0) + 1; e.ultimoAviso = agora(); gravar('eventos', e);
+    });
+  } finally { lock.releaseLock(); }
+}
+
+/** Gatilho diário: lembrete 30 dias antes de os arquivos saírem do ar e encerramento do link de entrega. */
+function rotinaDiaria() {
+  var hoje = agora();
+  ler('projetos').forEach(function (p) {
+    if (!p.entregaAte || p.status === 'excluido') return;
+    var ate = new Date(p.entregaAte), dias = Math.ceil((ate - hoje) / 86400000);
+    if (dias <= 30 && dias > 0 && !p.lembrete30) {
+      p.lembrete30 = hoje; gravar('projetos', p);
+      gravar('eventos', { quando: hoje, projetoId: p.id, tipo: 'lembrete', resumo: 'Arquivos saem do ar em ' + dias + ' dias (' + Utilities.formatDate(ate, 'America/Sao_Paulo', 'dd/MM') + '). Envie o lembrete.', visto: false, avisos: 0 });
+    }
+    if (dias <= 0 && p.status !== 'arquivado') {
+      try { pasta(p, 'Entrega').setSharing(DriveApp.Access.PRIVATE, DriveApp.Permission.NONE); } catch (e) {}
+      p.status = 'arquivado'; gravar('projetos', p);
+    }
+  });
+}
+
+function brl(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }

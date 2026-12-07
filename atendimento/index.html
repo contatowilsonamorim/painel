@@ -1,0 +1,582 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Atendimento · Hub Wilson Amorim</title>
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#0A0A0A">
+<link rel="manifest" href="../manifest.webmanifest">
+<link rel="icon" href="../icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;700;800&display=swap" rel="stylesheet">
+<style>
+@font-face{font-family:"Clan";src:url(https://www.wilsonamorim.com.br/atendimento/fontes/clan-news.woff2) format("woff2");font-weight:400;font-display:swap}
+@font-face{font-family:"Clan";src:url(https://www.wilsonamorim.com.br/atendimento/fontes/clan-bold.woff2) format("woff2");font-weight:700;font-display:swap}
+@font-face{font-family:"Clan";src:url(https://www.wilsonamorim.com.br/atendimento/fontes/clan-black.woff2) format("woff2");font-weight:900;font-display:swap}
+:root{--bg:#0A0A0A;--app:#111;--pn:#181817;--t2:#1F1F1E;--t3:#272725;--ln:#2A2A28;--tx:#F2F2F0;--mu:#8E8E8A;--or:#F26B1D;--or2:#FF8A3D;--gr:#3DBE5A;--rd:#E5484D;
+  --f:"Clan","Manrope",system-ui,-apple-system,"Segoe UI",sans-serif}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--tx);font:400 14px/1.5 var(--f);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+button,input,select,textarea{font:inherit;color:inherit}
+.app{display:flex;min-height:100vh}
+.sb{width:230px;flex:none;border-right:1px solid #1B1B1A;padding:24px 14px;display:flex;flex-direction:column;gap:2px;position:sticky;top:0;height:100vh}
+.sb .lg{display:flex;align-items:center;gap:10px;padding:0 10px 22px;font-size:13px;color:var(--mu);text-decoration:none}
+.sb .lg b{color:var(--tx);font-size:14px}
+.sb a.it{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:10px;color:var(--mu);text-decoration:none;font-weight:500}
+.sb a.it:hover{background:var(--t2);color:var(--tx)}
+.sb a.it.on{background:var(--t2);color:var(--tx)}
+.sb a.it.on:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--or);margin-left:-4px}
+.sb .ct{margin-left:auto;background:var(--or);color:#fff;border-radius:999px;padding:1px 8px;font-size:11px;font-weight:700}
+.sb .rod{margin-top:auto;font-size:12px;color:var(--mu);padding:12px;border-radius:12px;background:#141413;line-height:1.5}
+main{flex:1;min-width:0;padding:30px 34px 80px}
+.cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:22px;flex-wrap:wrap}
+h1{margin:0;font-size:30px;font-weight:900;letter-spacing:-.01em}
+h2{margin:0 0 12px;font-size:18px;font-weight:800}
+h3{margin:0 0 8px;font-size:15px;font-weight:700}
+.tag{font-size:11px;letter-spacing:.12em;text-transform:uppercase;font-weight:700;color:var(--mu)}
+.box{background:var(--pn);border:1px solid var(--ln);border-radius:16px;padding:18px}
+.g4{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+.g3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+.g2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.num{font-size:28px;font-weight:900;letter-spacing:-.01em;margin-top:4px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;border:0;border-radius:10px;padding:10px 14px;background:var(--or);color:#fff;font-weight:700;font-size:13px;cursor:pointer;text-decoration:none;white-space:nowrap;min-height:40px}
+.btn:hover{background:var(--or2)}
+.btn.gh{background:transparent;border:1px solid #3A3A36;color:var(--tx)}
+.btn.gh:hover{border-color:var(--or)}
+.btn.zp{background:#1FAF5A}
+.btn.pq{padding:6px 10px;min-height:32px;font-size:12px}
+.btn[disabled]{opacity:.5;cursor:default}
+.lnk{background:none;border:0;color:var(--mu);text-decoration:underline;cursor:pointer;padding:4px}
+.fila{display:flex;flex-direction:column;gap:10px}
+.ev{display:flex;align-items:center;gap:16px;background:var(--pn);border:1px solid var(--ln);border-radius:14px;padding:14px 16px}
+.ev.qt{border-color:#6A2E15}
+.ev .t{width:70px;font-size:12px;font-weight:700;color:var(--mu)}
+.ev.qt .t{color:var(--or)}
+.ev .c{flex:1;min-width:0}
+.ev .c b{display:block;font-size:14px}
+.ev .c span{color:var(--mu);font-size:13px;display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ev .a{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end}
+.vazio{color:var(--mu);padding:30px;text-align:center;border:1px dashed var(--ln);border-radius:14px}
+.kb{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(190px,1fr);gap:10px;overflow-x:auto;padding-bottom:10px}
+.col{background:#141413;border-radius:14px;padding:10px;display:flex;flex-direction:column;gap:8px;min-height:300px}
+.col.drop{outline:2px dashed var(--or)}
+.col .h{display:flex;justify-content:space-between;padding:4px 4px 6px;font-weight:700;font-size:13px}
+.col .h span{color:var(--mu);font-weight:500}
+.kc{background:var(--t2);border:1px solid var(--ln);border-radius:12px;padding:12px;cursor:pointer}
+.kc:hover{border-color:#4A4A45}
+.kc.at{border-color:#7A3A1F}
+.kc b{display:block;font-size:13px;line-height:1.3}
+.kc span{display:block;font-size:12px;color:var(--mu)}
+.kc i{font-style:normal;font-size:11px;color:var(--mu);font-weight:700}
+.kc.at i{color:var(--or)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid #3A3A36;border-radius:999px;padding:6px 12px;font-size:12px;background:none;cursor:pointer;color:var(--tx)}
+.chip.on{background:var(--tx);color:#111;border-color:var(--tx)}
+table{width:100%;border-collapse:collapse}
+th{text-align:left;font-size:11px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:700;padding:10px 8px;border-bottom:1px solid var(--ln)}
+td{padding:12px 8px;border-bottom:1px solid #222220;vertical-align:top}
+tr.cl{cursor:pointer}tr.cl:hover td{background:#151514}
+.st{font-size:11px;font-weight:700;border-radius:999px;padding:3px 9px;background:var(--t3);color:var(--mu);white-space:nowrap}
+.st.ok{background:rgba(61,190,90,.15);color:var(--gr)}.st.or{background:rgba(242,107,29,.15);color:var(--or)}
+.campo,select.campo,textarea.campo{width:100%;background:var(--t2);border:1px solid var(--ln);border-radius:10px;padding:10px 12px;outline:none}
+.campo:focus{border-color:var(--or)}
+textarea.campo{min-height:90px;resize:vertical}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu);font-weight:500}
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.6);backdrop-filter:blur(4px);display:flex;justify-content:flex-end;z-index:20}
+.gav{width:min(760px,100%);height:100%;background:var(--app);border-left:1px solid var(--ln);overflow:auto;padding:26px 28px 60px;position:relative}
+.gav .x{position:absolute;top:18px;right:18px;width:36px;height:36px;border-radius:50%;border:1px solid var(--ln);background:var(--t2);cursor:pointer;font-size:18px}
+.tabs{display:flex;gap:4px;border-bottom:1px solid var(--ln);margin:18px 0;overflow-x:auto}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;padding:10px 12px;color:var(--mu);cursor:pointer;font-weight:700;white-space:nowrap}
+.tabs button.on{color:var(--tx);border-color:var(--or)}
+.etp{display:flex;gap:4px;margin:14px 0 6px}
+.etp span{flex:1;height:4px;border-radius:2px;background:#2E2E2B}
+.etp span.ok{background:var(--tx)}.etp span.at{background:var(--or)}
+.kv{display:grid;grid-template-columns:170px 1fr;gap:6px 14px;font-size:13px}
+.kv dt{color:var(--mu)}.kv dd{margin:0;white-space:pre-wrap;word-break:break-word}
+.pit{display:grid;grid-template-columns:1fr 130px 36px;gap:8px;margin-bottom:8px}
+.bar{height:8px;border-radius:4px;background:var(--t3);overflow:hidden}.bar i{display:block;height:8px;background:var(--tx)}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--tx);color:#111;padding:12px 18px;border-radius:12px;font-weight:700;z-index:40;display:none}
+.login{min-height:100vh;display:flex;align-items:center;justify-content:center;padding:20px}
+.login .box{width:min(380px,100%);display:flex;flex-direction:column;gap:14px;padding:28px}
+.demo{background:#3A1C0C;color:#FFB38A;font-size:12px;text-align:center;padding:6px}
+canvas{max-width:100%;border-radius:12px}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+@media(max-width:900px){.sb{display:none}main{padding:20px 16px 90px}.g4{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}.ev{flex-wrap:wrap}.ev .a{width:100%;justify-content:flex-start}
+  .mob{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:#0D0D0D;border-top:1px solid #1D1D1D;z-index:10;padding:6px}
+  .mob a{flex:none;padding:10px 12px;color:var(--mu);text-decoration:none;font-size:12px;font-weight:700;border-radius:8px}.mob a.on{color:var(--tx);background:var(--t2)}.kv{grid-template-columns:1fr}}
+@media(min-width:901px){.mob{display:none}}
+</style>
+</head>
+<body>
+<div id="demo"></div>
+<div id="raiz"></div>
+<div class="toast" id="toast" role="status"></div>
+<script src="config.js"></script>
+<script src="https://www.wilsonamorim.com.br/atendimento/servicos.js"></script>
+<script src="https://www.wilsonamorim.com.br/atendimento/demo.js"></script>
+<script>
+'use strict';
+const $ = (s, r = document) => r.querySelector(s), $$ = (s, r = document) => [...r.querySelectorAll(s)];
+const h = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const brl = v => 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+const dt = v => v ? new Date(v).toLocaleDateString('pt-BR') : '';
+const mem = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v); } catch (e) {} } };
+const DEMO = !window.ATD_API;
+let CHAVE = mem.get('atd-chave') || '', D = null, ROTA = 'responder', FILTRO = '', TIMER = null;
+const ROT = { orcamento: 'Novo orçamento', aprovacao: 'Proposta aprovada', dados: 'Dados recebidos', briefing: 'Briefing recebido', comprovante: 'Comprovante enviado',
+  assinatura: 'Procuração assinada', duvida: 'Mensagem do cliente', download: 'Arquivos baixados', lembrete: 'Lembrete', arquivo: 'Arquivo da advogada' };
+
+const dupla = (b, msg) => { if (b.dataset.ok) return true; b.dataset.ok = '1'; b.dataset.txt = b.textContent; b.textContent = msg || 'Clique de novo para confirmar'; setTimeout(() => { if (b.isConnected) { b.textContent = b.dataset.txt; delete b.dataset.ok; } }, 4000); return false; };
+function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 3000); }
+async function api(acao, d) {
+  const corpo = Object.assign({ acao: 'adm.' + acao }, d || {}, { chave: CHAVE });
+  let j;
+  if (DEMO) { try { return await ATD_DEMO.chamar(corpo); } catch (e) { if (/^SENHA/.test(e.message)) { sair(); } throw new Error(e.message.replace(/^SENHA: /, '')); } }
+  const r = await fetch(window.ATD_API, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(corpo) });
+  j = await r.json();
+  if (!j.ok) { if (/^SENHA/.test(j.erro)) sair(); throw new Error(j.erro.replace(/^SENHA: /, '')); }
+  return j.dados;
+}
+function sair() { CHAVE = ''; mem.set('atd-chave', null); D = null; login(); }
+const visto = e => e.visto === true || e.visto === 'TRUE';
+const cli = id => D.clientes.find(c => c.id === id) || {};
+const prj = id => D.projetos.find(p => p.id === id);
+const servNome = id => (ATD.servico(id) || { nome: id }).nome;
+const servs = p => String(p.servicos || '').split(',').filter(Boolean);
+const etNome = e => (ATD.ETAPAS[e] || { nome: e }).nome;
+const linkCli = p => (window.ATD_CLIENTE || ((D.config.site || ATD.SITE) + '/atendimento/cliente/?c=')) + p.token;
+const resumo = e => e.tipo === 'orcamento' ? String(e.resumo).replace(/^[^·]+/, m => m.split(',').map(x => servNome(x.trim())).join(' + ') + ' ') : e.resumo;
+const espera = q => { const m = Math.round((Date.now() - new Date(q).getTime()) / 60000); return m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' dias'; };
+function zapLink(p, etapa, texto) {
+  const c = cli(p.clienteId), E = ATD.ETAPAS[etapa || p.etapa] || {};
+  const msg = texto || (E.zap || '{link}').replace('{nome}', String(c.nome || '').split(' ')[0]).replace('{link}', linkCli(p)).replace('{ate}', dt(p.entregaAte));
+  return 'https://wa.me/55' + String(c.whatsapp || '').replace(/\D/g, '').replace(/^55/, '') + '?text=' + encodeURIComponent(msg);
+}
+
+/* ---------- Login ---------- */
+function login() {
+  $('#raiz').innerHTML = `<div class="login"><form class="box" id="lf"><div class="row">${LOGO()}<b>Atendimento</b></div>
+    <h1 style="font-size:24px">Entrar</h1><input class="campo" id="senha" type="password" placeholder="Senha" autocomplete="current-password">
+    <button class="btn">Entrar</button><p id="lmsg" style="color:var(--mu);margin:0;font-size:13px">${DEMO ? 'Demonstração: senha <b>demo</b> (Wilson) ou <b>adv</b> (advogada).' : ''}</p></form></div>`;
+  $('#lf').onsubmit = async e => { e.preventDefault(); CHAVE = $('#senha').value.trim(); $('#lmsg').textContent = 'Entrando…';
+    try { await carregar(); mem.set('atd-chave', CHAVE); } catch (er) { $('#lmsg').textContent = er.message; } };
+}
+const LOGO = () => '<svg width="22" height="18" viewBox="0 0 30 24" aria-hidden="true"><polygon points="0,0 8,0 5.5,15" fill="currentColor"/><polygon points="22,0 30,0 24.5,15" fill="currentColor"/><polygon points="15,8 19,24 11,24" fill="currentColor"/></svg>';
+
+async function carregar(silencioso) {
+  D = await api('tudo');
+  if (D.papel === 'advogada' && !['registro', 'responder'].includes(ROTA)) ROTA = 'registro';
+  render();
+  clearInterval(TIMER); TIMER = setInterval(async () => { if ($('.mod')) return; try { D = await api('tudo'); render(); } catch (e) {} }, 60000);
+}
+
+/* ---------- Casca ---------- */
+function pendentes() { return D.eventos.filter(e => !visto(e)); }
+function render() {
+  const adv = D.papel === 'advogada', n = pendentes().filter(e => e.tipo !== 'lembrete').length;
+  document.title = (n ? '(' + n + ') ' : '') + 'Atendimento · Hub';
+  const nav = adv ? [['responder', 'Responder agora'], ['registro', 'Registro de marca']]
+    : [['responder', 'Responder agora'], ['projetos', 'Projetos'], ['registro', 'Registro de marca'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro e relatórios'], ['comunicados', 'Comunicados'], ['config', 'Configurações']];
+  $('#raiz').innerHTML = `<div class="app"><aside class="sb"><a class="lg" href="../">${LOGO()}<span>Hub ›</span><b>Atendimento</b></a>
+    ${nav.map(([k, t]) => `<a class="it ${ROTA === k ? 'on' : ''}" href="#${k}" data-r="${k}">${t}${k === 'responder' && n ? `<span class="ct">${n}</span>` : ''}</a>`).join('')}
+    <div class="rod">${adv ? 'Acesso da advogada: só os registros de marca.' : (D.config.telegram ? 'Avisos no Telegram ligados.<br>Insistir a cada ' + h(D.config.intervalo) + ' min.' : 'Avisos no Telegram desligados. Ligue em Configurações.')}<br><button class="lnk" id="sair" style="padding:6px 0 0">Sair</button></div></aside>
+    <main id="main"></main></div><nav class="mob">${nav.map(([k, t]) => `<a href="#${k}" data-r="${k}" class="${ROTA === k ? 'on' : ''}">${t.split(' ')[0]}${k === 'responder' && n ? ' (' + n + ')' : ''}</a>`).join('')}</nav>`;
+  $$('[data-r]').forEach(a => a.onclick = e => { e.preventDefault(); ROTA = a.dataset.r; location.hash = ROTA; render(); window.scrollTo(0, 0); });
+  $('#sair').onclick = sair;
+  ({ responder: telaResponder, projetos: telaProjetos, registro: telaRegistro, clientes: telaClientes, financeiro: telaFinanceiro, comunicados: telaComunicados, config: telaConfig }[ROTA] || telaResponder)();
+}
+const cab = (tag, titulo, dir) => `<div class="cab"><div><span class="tag">${tag}</span><h1>${titulo}</h1></div><div class="row">${dir || ''}</div></div>`;
+
+/* ---------- Responder agora ---------- */
+function acaoEvento(e, p) {
+  const c = cli(p && p.clienteId);
+  if (!p) return '';
+  if (e.tipo === 'orcamento') return `<button class="btn" data-abrir="${p.id}" data-tab="proposta">Montar proposta</button>`;
+  if (e.tipo === 'comprovante') return `<button class="btn" data-abrir="${p.id}" data-tab="pagamentos">Conferir e confirmar</button>`;
+  if (e.tipo === 'aprovacao') return `<a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p, 'os')}" data-visto="${e.id}">Enviar ordem de serviço</a>`;
+  if (e.tipo === 'briefing') return `<button class="btn" data-abrir="${p.id}" data-tab="briefing">Abrir briefing</button>`;
+  if (e.tipo === 'dados') return `<button class="btn" data-abrir="${p.id}" data-tab="dados">Ver dados</button>`;
+  if (e.tipo === 'assinatura' || e.tipo === 'arquivo') return `<button class="btn" data-abrir="${p.id}" data-tab="registro">Abrir registro</button>`;
+  if (e.tipo === 'duvida') return `<a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p, null, 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Recebi sua mensagem: "' + e.resumo.slice(0, 200) + '"\n\n')}" data-visto="${e.id}">Responder no WhatsApp</a>`;
+  if (e.tipo === 'lembrete') return `<a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p, null, 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Lembrete: seus arquivos ficam disponíveis até ' + dt(p.entregaAte) + '. Se ainda não baixou, é só acessar: ' + linkCli(p))}" data-visto="${e.id}">Enviar lembrete</a>`;
+  return `<button class="btn" data-abrir="${p.id}">Abrir</button>`;
+}
+function telaResponder() {
+  const pend = pendentes().sort((a, b) => new Date(a.quando) - new Date(b.quando));
+  const urg = pend.filter(e => e.tipo !== 'lembrete'), lemb = pend.filter(e => e.tipo === 'lembrete');
+  const ativos = D.projetos.filter(p => p.status === 'ativo');
+  const semResp = ativos.filter(p => p.etapa === 'proposta' && (Date.now() - new Date(p.atualizado)) > 3 * 864e5);
+  const aRec = D.pagamentos.filter(x => x.status !== 'confirmado').reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const hoje = new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: 'numeric', month: 'long' });
+  const ev = e => { const p = prj(e.projetoId), c = cli(p && p.clienteId), quente = (Date.now() - new Date(e.quando)) > 10 * 60000;
+    const quem = h(c.nome || '') + (c.empresa && c.empresa !== c.nome ? ' · ' + h(c.empresa) : '');
+    if (e.tipo === 'lembrete') return `<div class="box"><b>${quem}</b><p style="color:var(--mu);margin:6px 0 10px">${h(e.resumo)}</p><div class="row">${acaoEvento(e, p)}<button class="btn gh pq" data-v="${e.id}">Visto</button></div></div>`;
+    return `<div class="ev ${quente ? 'qt' : ''}"><span class="t">${espera(e.quando)}</span><div class="c"><b>${h(ROT[e.tipo] || e.tipo)} · ${quem}</b><span>${h(resumo(e))}</span></div>
+      <div class="a"><button class="btn gh pq" data-abrir="${p ? p.id : ''}">Abrir</button>${acaoEvento(e, p)}<button class="btn gh pq" data-v="${e.id}" title="Marcar como visto">Visto</button></div></div>`; };
+  $('#main').innerHTML = cab(hoje, 'Responder agora', D.papel === 'admin' ? '<button class="btn" id="novo">+ Novo atendimento</button>' : '') +
+    (D.papel === 'admin' ? `<div class="g4" style="margin-bottom:22px">
+      <div class="box"><span class="tag">Esperando você</span><div class="num">${urg.length}</div></div>
+      <div class="box"><span class="tag">Projetos ativos</span><div class="num">${ativos.length}</div></div>
+      <div class="box"><span class="tag">Propostas abertas</span><div class="num">${ativos.filter(p => p.etapa === 'proposta').length}</div></div>
+      <div class="box"><span class="tag">A receber</span><div class="num">${brl(aRec)}</div></div></div>` : '') +
+    `<div style="display:flex;gap:20px;align-items:flex-start;flex-wrap:wrap"><div style="flex:1;min-width:300px"><span class="tag">Fila · mais antigos primeiro</span><div class="fila" style="margin-top:10px">${urg.length ? urg.map(ev).join('') : '<div class="vazio">Nada esperando resposta. Tudo em dia.</div>'}</div></div>
+    <div style="width:300px;flex:none;max-width:100%"><span class="tag">Lembretes</span><div class="fila" style="margin-top:10px">
+      ${lemb.map(ev).join('')}
+      ${semResp.map(p => `<div class="box"><b>${h(cli(p.clienteId).nome)}</b><p style="color:var(--mu);margin:6px 0 10px">Proposta enviada há ${espera(p.atualizado)}, sem resposta.</p><a class="btn gh pq" target="_blank" rel="noopener" href="${zapLink(p, null, 'Olá, ' + String(cli(p.clienteId).nome || '').split(' ')[0] + '! Conseguiu ver a proposta? Fico à disposição para ajustar o que precisar: ' + linkCli(p))}">Fazer follow-up</a></div>`).join('')}
+      ${D.comunicados.filter(c => c.ativo === true || c.ativo === 'TRUE').map(c => `<div class="box"><b>Aviso no ar: ${h(c.titulo)}</b><p style="color:var(--mu);margin:6px 0 0">Aparece em todos os links de clientes.</p></div>`).join('')}
+      ${!lemb.length && !semResp.length ? '<div class="vazio">Sem lembretes hoje.</div>' : ''}</div></div></div>`;
+  ligarComuns();
+  const nv = $('#novo'); if (nv) nv.onclick = novoAtendimento;
+}
+function ligarComuns(r = document) {
+  $$('[data-abrir]', r).forEach(b => b.onclick = () => b.dataset.abrir && abrir(b.dataset.abrir, b.dataset.tab));
+  $$('[data-v]', r).forEach(b => b.onclick = async () => { b.disabled = true; await api('visto', { id: b.dataset.v }); D.eventos.find(e => e.id === b.dataset.v).visto = true; render(); });
+  $$('[data-visto]', r).forEach(a => a.addEventListener('click', () => setTimeout(async () => { await api('visto', { id: a.dataset.visto }); const e = D.eventos.find(x => x.id === a.dataset.visto); if (e) e.visto = true; render(); }, 300)));
+}
+
+/* ---------- Projetos (quadro) ---------- */
+function telaProjetos() {
+  const ativos = D.projetos.filter(p => !['excluido'].includes(p.status) && !(servs(p).length === 1 && servs(p)[0] === 'registro'));
+  const lista = ativos.filter(p => !FILTRO || servs(p).includes(FILTRO));
+  const cols = ATD.FLUXO;
+  $('#main').innerHTML = cab('Todos os clientes avulsos', 'Projetos', '<button class="btn" id="novo">+ Novo atendimento</button>') +
+    `<div class="chips" style="margin-bottom:16px"><button class="chip ${!FILTRO ? 'on' : ''}" data-f="">Todos</button>${ATD.SERVICOS.filter(s => s.id !== 'registro').map(s => `<button class="chip ${FILTRO === s.id ? 'on' : ''}" data-f="${s.id}">${h(s.nome.split(' ')[0].replace('Arquitetura', 'Branding'))}</button>`).join('')}</div>
+    <div class="kb">${cols.map(c => { const cs = lista.filter(p => p.etapa === c);
+      return `<div class="col" data-col="${c}"><div class="h">${h(etNome(c))}<span>${cs.length}</span></div>${cs.map(card).join('')}</div>`; }).join('')}</div>
+    <p style="color:var(--mu);font-size:12px">Arraste o card para outra etapa ou clique para abrir. Ao mudar a etapa, o WhatsApp do cliente abre com a mensagem e o link prontos.</p>`;
+  $$('[data-f]').forEach(b => b.onclick = () => { FILTRO = b.dataset.f; telaProjetos(); });
+  $('#novo').onclick = novoAtendimento;
+  $$('.kc').forEach(k => { k.onclick = () => abrir(k.dataset.id); k.ondragstart = e => e.dataTransfer.setData('text', k.dataset.id); });
+  $$('.col').forEach(c => { c.ondragover = e => { e.preventDefault(); c.classList.add('drop'); }; c.ondragleave = () => c.classList.remove('drop');
+    c.ondrop = e => { e.preventDefault(); c.classList.remove('drop'); mudarEtapa(prj(e.dataTransfer.getData('text')), c.dataset.col); }; });
+}
+function card(p) {
+  const c = cli(p.clienteId), dias = Math.floor((Date.now() - new Date(p.atualizado || p.criado)) / 864e5), parado = dias >= 5 && !['finalizado', 'entrega'].includes(p.etapa);
+  const pend = D.eventos.some(e => e.projetoId === p.id && !visto(e) && e.tipo !== 'lembrete');
+  return `<div class="kc ${parado || pend ? 'at' : ''}" draggable="true" data-id="${p.id}"><b>${h(c.empresa || c.nome)}</b><span>${h(p.titulo || servs(p).map(servNome).join(' + '))}</span>
+    <i>${pend ? 'esperando resposta' : p.etapa === 'entrega' && p.entregaAte ? 'arquivos até ' + dt(p.entregaAte) : dias ? dias + ' dias nesta etapa' : 'hoje'}${p.valor ? ' · ' + brl(p.valor) : ''}</i></div>`;
+}
+async function mudarEtapa(p, etapa, abrirZap = true) {
+  if (!p || p.etapa === etapa) return;
+  const r = await api('etapa', { id: p.id, etapa }); p.etapa = etapa; if (r && r.entregaAte) p.entregaAte = r.entregaAte;
+  p.atualizado = new Date().toISOString();
+  toast('Etapa: ' + etNome(etapa));
+  if (abrirZap && ATD.ETAPAS[etapa] && ATD.ETAPAS[etapa].zap) window.open(zapLink(p, etapa), '_blank', 'noopener');
+  if ($('.mod')) abrir(p.id, TAB); else render();
+}
+
+/* ---------- Gaveta do projeto ---------- */
+let TAB = 'resumo';
+function abrir(id, tab) {
+  const p = prj(id); if (!p) return; TAB = tab || TAB || 'resumo';
+  const c = cli(p.clienteId), et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), reg = servs(p).includes('registro'), adv = D.papel === 'advogada';
+  const tabs = adv ? [['registro', 'Registro'], ['arquivos', 'Arquivos']]
+    : [['resumo', 'Resumo'], ['proposta', 'Proposta'], ['pagamentos', 'Pagamentos'], ['briefing', 'Briefing'], ['dados', 'Dados'], ['arquivos', 'Arquivos']].concat(reg ? [['registro', 'Registro']] : []).concat([['mais', 'Mais']]);
+  if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
+  const old = $('.mod'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'mod';
+  m.innerHTML = `<div class="gav" role="dialog" aria-label="Projeto"><button class="x" aria-label="Fechar">×</button>
+    <span class="tag">${h(servs(p).map(servNome).join(' + '))}</span><h1 style="font-size:26px;margin-top:4px">${h(c.empresa || c.nome)}</h1>
+    <p style="color:var(--mu);margin:4px 0 0">${h(c.nome)} · ${h(c.whatsapp)} · ${h(c.email || '')}</p>
+    <div class="etp">${et.map((e, k) => `<span class="${k < i ? 'ok' : k === i ? 'at' : ''}" title="${h(etNome(e))}"></span>`).join('')}</div>
+    <div class="row" style="justify-content:space-between"><span>Etapa atual: <b>${h(etNome(p.etapa))}</b></span>
+      <div class="row">${i < et.length - 1 ? `<button class="btn" id="avanca">Avançar para ${h(etNome(et[i + 1]))}</button>` : ''}
+      <select class="campo" id="selEt" style="width:auto">${et.map(e => `<option value="${e}" ${e === p.etapa ? 'selected' : ''}>${h(etNome(e))}</option>`).join('')}</select></div></div>
+    <div class="row" style="margin-top:12px">${!adv ? `<a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p)}">Enviar etapa atual no WhatsApp</a>` : ''}<button class="btn gh" id="copLink">Copiar link do cliente</button><a class="btn gh" target="_blank" rel="noopener" href="${linkCli(p)}">Ver como cliente</a></div>
+    <div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="tabC"></div></div>`;
+  document.body.appendChild(m);
+  m.onclick = e => { if (e.target === m) fechar(); };
+  $('.x', m).onclick = fechar;
+  document.onkeydown = e => { if (e.key === 'Escape') fechar(); };
+  $('#copLink').onclick = () => { navigator.clipboard && navigator.clipboard.writeText(linkCli(p)); toast('Link copiado.'); };
+  const av = $('#avanca'); if (av) av.onclick = () => mudarEtapa(p, et[i + 1]);
+  $('#selEt').onchange = e => mudarEtapa(p, e.target.value, false);
+  $$('[data-tab]', m).forEach(b => b.onclick = () => { TAB = b.dataset.tab; abrir(p.id, TAB); });
+  ({ resumo: tabResumo, proposta: tabProposta, pagamentos: tabPagamentos, briefing: tabBriefing, dados: tabDados, arquivos: tabArquivos, registro: tabRegistro, mais: tabMais }[TAB])(p, $('#tabC'));
+  D.eventos.filter(e => e.projetoId === p.id && !visto(e) && ['dados', 'download'].includes(e.tipo)).forEach(e => { api('visto', { id: e.id }); e.visto = true; });
+}
+function fechar() { const m = $('.mod'); if (m) m.remove(); document.onkeydown = null; render(); }
+const kv = o => '<dl class="kv">' + o.filter(x => x[1] !== undefined && x[1] !== '' && !(Array.isArray(x[1]) && !x[1].length)).map(([k, v]) => `<dt>${h(k)}</dt><dd>${Array.isArray(v) ? v.map(x => x && x.url ? `<a href="${h(x.url)}" target="_blank" rel="noopener">${h(x.nome)}</a>` : h(x)).join(Array.isArray(v) && v[0] && v[0].url ? '<br>' : ', ') : h(v)}</dd>`).join('') + '</dl>';
+
+function tabResumo(p, el) {
+  const evs = D.eventos.filter(e => e.projetoId === p.id).sort((a, b) => new Date(b.quando) - new Date(a.quando));
+  const o = p.orcamento || {};
+  el.innerHTML = `<div class="g2"><div class="box"><h3>Pedido original</h3>${kv((o.respostas || []).concat([['Peças', o.pecas || []], ['Criado em', dt(p.criado)]]))}</div>
+    <div class="box"><h3>Título do projeto</h3><input class="campo" id="tit" value="${h(p.titulo || '')}" placeholder="Ex.: Capa do livro Caminhos"><div style="height:8px"></div><button class="btn gh pq" id="salvTit">Salvar</button></div></div>
+    <h3 style="margin-top:20px">Histórico</h3>${evs.map(e => `<div class="row" style="padding:8px 0;border-bottom:1px solid var(--ln)"><span style="width:110px;color:var(--mu);font-size:12px">${new Date(e.quando).toLocaleString('pt-BR', { dateStyle: 'short', timeStyle: 'short' })}</span><b style="font-size:13px">${h(ROT[e.tipo] || e.tipo)}</b><span style="color:var(--mu);font-size:13px;flex:1">${h(resumo(e))}</span>${visto(e) ? '' : `<span class="st or">novo</span>`}</div>`).join('') || '<p style="color:var(--mu)">Sem histórico.</p>'}`;
+  $('#salvTit').onclick = async () => { await api('salvar', { id: p.id, titulo: $('#tit').value.trim() }); p.titulo = $('#tit').value.trim(); toast('Salvo.'); };
+}
+
+function tabProposta(p, el) {
+  const pr = p.proposta || { itens: servs(p).map(s => ({ desc: servNome(s), valor: '' })), entradaPct: 50, condicoes: '50% na aprovação e 50% na entrega, via PIX.', prazo: '15 dias úteis após o envio do briefing', validade: new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), intro: '', obs: '' };
+  const linha = (it, k) => `<div class="pit"><input class="campo" data-d="${k}" value="${h(it.desc)}" placeholder="Descrição"><input class="campo" data-v="${k}" value="${h(it.valor)}" placeholder="Valor" inputmode="decimal"><button class="btn gh pq" data-rm="${k}" aria-label="Remover">×</button></div>`;
+  el.innerHTML = `<div class="box"><label class="f">Abertura (opcional)<textarea class="campo" id="pIntro" placeholder="Uma frase pessoal para o cliente.">${h(pr.intro || '')}</textarea></label>
+    <h3 style="margin-top:16px">Itens</h3><div id="itens">${(pr.itens || []).map(linha).join('')}</div><button class="btn gh pq" id="addIt">+ Item</button>
+    <div class="g3" style="margin-top:16px"><label class="f">Total<input class="campo" id="pTot" value="${h(pr.total || '')}" placeholder="Soma automática"></label>
+      <label class="f">Entrada (%)<input class="campo" id="pEnt" value="${h(pr.entradaPct)}" inputmode="numeric"></label>
+      <label class="f">Válida até<input class="campo" type="date" id="pVal" value="${h(String(pr.validade || '').slice(0, 10))}"></label></div>
+    <div class="g2" style="margin-top:12px"><label class="f">Prazo<input class="campo" id="pPrazo" value="${h(pr.prazo || '')}"></label><label class="f">Condições de pagamento<input class="campo" id="pCond" value="${h(pr.condicoes || '')}"></label></div>
+    <label class="f" style="margin-top:12px">Observações<textarea class="campo" id="pObs">${h(pr.obs || '')}</textarea></label>
+    <div class="row" style="margin-top:16px"><button class="btn gh" id="pSalvar">Salvar rascunho</button><button class="btn" id="pEnviar">Salvar e enviar ao cliente</button></div>
+    <p style="color:var(--mu);font-size:12px;margin:10px 0 0">Para a proposta completa em PDF, use a sua skill de proposta comercial e anexe o PDF na aba Arquivos (categoria Proposta): ele aparece para o cliente junto com o botão Aprovar.</p></div>`;
+  const ler = () => { const itens = $$('[data-d]', el).map((x, k) => ({ desc: x.value.trim(), valor: Number(String($(`[data-v="${k}"]`, el).value).replace(/\./g, '').replace(',', '.')) || 0 })).filter(x => x.desc);
+    const soma = itens.reduce((s, x) => s + x.valor, 0), tot = Number(String($('#pTot').value).replace(/\./g, '').replace(',', '.')) || soma;
+    return { itens, total: tot, entradaPct: Number($('#pEnt').value) || 0, validade: $('#pVal').value, prazo: $('#pPrazo').value.trim(), condicoes: $('#pCond').value.trim(), intro: $('#pIntro').value.trim(), obs: $('#pObs').value.trim() }; };
+  $('#addIt').onclick = () => { const pr2 = ler(); pr2.itens.push({ desc: ' ', valor: '' }); p.proposta = pr2; tabProposta(p, el); };
+  $$('[data-rm]', el).forEach(b => b.onclick = () => { const pr2 = ler(); pr2.itens.splice(Number(b.dataset.rm), 1); p.proposta = pr2; tabProposta(p, el); });
+  const salvar = async () => { const pr2 = ler(); if (!pr2.total) throw new Error('Informe os valores.'); await api('salvar', { id: p.id, proposta: pr2 }); p.proposta = pr2; p.valor = pr2.total; };
+  $('#pSalvar').onclick = async () => { try { await salvar(); toast('Proposta salva.'); } catch (e) { toast(e.message); } };
+  $('#pEnviar').onclick = async () => { try { await salvar(); D.eventos.filter(e => e.projetoId === p.id && e.tipo === 'orcamento' && !visto(e)).forEach(e => { api('visto', { id: e.id }); e.visto = true; });
+    if (p.etapa === 'orcamento') await mudarEtapa(p, 'proposta'); else window.open(zapLink(p, 'proposta'), '_blank', 'noopener'); } catch (e) { toast(e.message); } };
+}
+
+function tabPagamentos(p, el) {
+  const pg = D.pagamentos.filter(x => x.projetoId === p.id);
+  el.innerHTML = `<table><tr><th>Descrição</th><th>Valor</th><th>Situação</th><th></th></tr>${pg.map(x => `<tr><td>${h(x.descricao)}</td><td>${brl(x.valor)}</td>
+    <td><span class="st ${x.status === 'confirmado' ? 'ok' : x.status === 'enviado' ? 'or' : ''}">${x.status === 'confirmado' ? 'Pago ' + dt(x.pagoEm) : x.status === 'enviado' ? 'Comprovante enviado' : 'Pendente'}</span>${x.comprovante ? `<br><a href="${h(x.comprovante)}" target="_blank" rel="noopener" style="font-size:12px">ver comprovante</a>` : ''}</td>
+    <td style="text-align:right">${x.status !== 'confirmado' ? `<button class="btn pq" data-ok="${x.id}">Confirmar</button>` : ''} <button class="lnk" data-rmp="${x.id}">remover</button></td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--mu)">Os pagamentos são criados quando o cliente aprova a proposta. Você também pode lançar manualmente.</td></tr>'}</table>
+    <div class="row" style="margin-top:14px"><input class="campo" id="npD" placeholder="Descrição (ex.: Entrada 50%)" style="flex:2;min-width:180px"><input class="campo" id="npV" placeholder="Valor" style="flex:1;min-width:100px"><button class="btn gh" id="npAdd">Lançar</button></div>
+    ${pg.some(x => x.status !== 'confirmado') ? `<a class="btn zp" style="margin-top:14px" target="_blank" rel="noopener" href="${zapLink(p, 'pagamento')}">Enviar dados de pagamento no WhatsApp</a>` : ''}`;
+  $$('[data-ok]', el).forEach(b => b.onclick = async () => { const x = pg.find(y => y.id === b.dataset.ok); await api('pagamento', { pagamento: Object.assign({}, x, { status: 'confirmado' }) });
+    x.status = 'confirmado'; x.pagoEm = new Date().toISOString(); D.eventos.filter(e => e.projetoId === p.id && e.tipo === 'comprovante').forEach(e => e.visto = true);
+    if (p.etapa === 'pagamento' && /entrada|integral/i.test(x.descricao)) { await mudarEtapa(p, (p.etapas || ATD.FLUXO)[(p.etapas || ATD.FLUXO).indexOf('pagamento') + 1]); } else { toast('Pagamento confirmado.'); abrir(p.id, 'pagamentos'); } });
+  $$('[data-rmp]', el).forEach(b => b.onclick = async () => { if (!dupla(b, 'confirmar remoção')) return; await api('pagamento', { pagamento: { id: b.dataset.rmp, remover: true } }); D.pagamentos = D.pagamentos.filter(x => x.id !== b.dataset.rmp); abrir(p.id, 'pagamentos'); });
+  $('#npAdd').onclick = async () => { const v = Number(String($('#npV').value).replace(/\./g, '').replace(',', '.')); if (!$('#npD').value.trim() || !v) return toast('Descrição e valor.');
+    await api('pagamento', { pagamento: { projetoId: p.id, descricao: $('#npD').value.trim(), valor: v, status: 'pendente' } }); await carregar(); abrir(p.id, 'pagamentos'); };
+}
+
+function tabBriefing(p, el) {
+  el.innerHTML = servs(p).map(s => { const sv = ATD.servico(s), r = D.respostas.find(x => x.projetoId === p.id && x.servico === s);
+    if (!sv) return '';
+    if (!r) return `<div class="box" style="margin-bottom:12px"><h3>${h(sv.nome)}</h3><p style="color:var(--mu);margin:0">Ainda não preenchido.</p></div>`;
+    const d = r.dados || {};
+    return `<div class="box" style="margin-bottom:12px"><div class="row" style="justify-content:space-between"><h3>${h(sv.nome)}</h3><span class="st ${r.final === true || r.final === 'TRUE' ? 'ok' : 'or'}">${r.final === true || r.final === 'TRUE' ? 'Enviado' : 'Em andamento'}</span></div>
+      ${sv.briefing.map(sec => { const linhas = sec.perguntas.map(q => [q.t, d[q.id]]).filter(x => x[1] && (!Array.isArray(x[1]) || x[1].length)); return linhas.length ? `<h3 style="margin-top:14px;color:var(--or);font-size:13px">${h(sec.secao)}</h3>${kv(linhas)}` : ''; }).join('')}
+      <button class="btn gh pq" style="margin-top:12px" data-copia="${s}">Copiar briefing em texto</button></div>`; }).join('');
+  $$('[data-copia]', el).forEach(b => b.onclick = () => { const s = b.dataset.copia, sv = ATD.servico(s), d = (D.respostas.find(x => x.projetoId === p.id && x.servico === s) || {}).dados || {};
+    const t = sv.nome + ' · ' + (cli(p.clienteId).empresa || cli(p.clienteId).nome) + '\n\n' + sv.briefing.map(sec => '## ' + sec.secao + '\n' + sec.perguntas.filter(q => d[q.id] && String(d[q.id])).map(q => q.t + '\n' + (Array.isArray(d[q.id]) ? d[q.id].map(x => x.url || x).join(', ') : d[q.id])).join('\n\n')).join('\n\n');
+    navigator.clipboard && navigator.clipboard.writeText(t); toast('Briefing copiado.'); });
+}
+
+function tabDados(p, el) {
+  const c = cli(p.clienteId), d = c.dados || {};
+  const campos = ATD.DADOS_OS.concat(servs(p).includes('registro') ? ATD.servico('registro').titular : []).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
+  el.innerHTML = `<div class="box"><div class="g2"><label class="f">Nome<input class="campo" data-c="nome" value="${h(c.nome)}"></label><label class="f">Empresa<input class="campo" data-c="empresa" value="${h(c.empresa)}"></label>
+    <label class="f">WhatsApp<input class="campo" data-c="whatsapp" value="${h(c.whatsapp)}"></label><label class="f">E-mail<input class="campo" data-c="email" value="${h(c.email)}"></label></div>
+    <h3 style="margin-top:18px">Dados da ordem de serviço${servs(p).includes('registro') ? ' e do titular' : ''}</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
+    <label class="f" style="margin-top:12px">Observações internas<textarea class="campo" data-c="obs">${h(c.obs || '')}</textarea></label>
+    <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button></div></div>`;
+  $('#dSalvar').onclick = async () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', el).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', el).forEach(x => o.dados[x.dataset.o] = x.value.trim());
+    await api('cliente', o); Object.assign(c, o, { dados: Object.assign(d, o.dados) }); toast('Dados salvos.'); };
+  $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
+}
+
+const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração para assinar'], ['outros', 'Outros']];
+function tabArquivos(p, el) {
+  const arq = D.arquivos.filter(x => x.projetoId === p.id).sort((a, b) => new Date(b.quando) - new Date(a.quando));
+  const cats = D.papel === 'advogada' ? CATS.filter(c => ['gru', 'parecer', 'certificado', 'procuracao_modelo', 'outros'].includes(c[0])) : CATS;
+  el.innerHTML = `<div class="box"><h3>Enviar arquivo</h3><div class="row"><select class="campo" id="aCat" style="width:auto">${cats.map(([k, t]) => `<option value="${k}">${t}</option>`).join('')}</select>
+    <input type="file" id="aArq" multiple class="campo" style="flex:1;min-width:200px"><button class="btn" id="aEnv">Enviar</button></div>
+    <p style="color:var(--mu);font-size:12px;margin:10px 0 0">Proposta, GRU, parecer, certificado e procuração aparecem no link do cliente. Arquivos grandes de entrega: coloque direto na pasta "Entrega" do cliente no Drive.</p></div>
+    <table style="margin-top:14px"><tr><th>Arquivo</th><th>Categoria</th><th>Enviado por</th><th>Data</th></tr>${arq.map(a => `<tr><td><a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a></td><td>${h((CATS.find(c => c[0] === a.categoria) || [0, a.categoria])[1])}</td><td>${h(a.origem)}</td><td>${dt(a.quando)}</td></tr>`).join('') || '<tr><td colspan="4" style="color:var(--mu)">Nenhum arquivo ainda.</td></tr>'}</table>`;
+  $('#aEnv').onclick = async () => { const fs = $('#aArq').files; if (!fs.length) return toast('Escolha o arquivo.');
+    for (const f of fs) { if (f.size > 15 * 1024 * 1024) { toast(f.name + ' passa de 15 MB.'); continue; } const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f); });
+      toast('Enviando ' + f.name + '…'); const r = await api('arquivo', { id: p.id, categoria: $('#aCat').value, nome: f.name, tipo: f.type, base64: b64 }); D.arquivos.push(r); }
+    toast('Arquivo enviado.'); abrir(p.id, 'arquivos'); };
+}
+
+function tabRegistro(p, el) {
+  const r = p.registro || {}, resp = (D.respostas.find(x => x.projetoId === p.id && x.servico === 'registro') || {}).dados || {}, c = cli(p.clienteId);
+  const doc = cat => D.arquivos.filter(a => a.projetoId === p.id && a.categoria === cat);
+  const linhaDoc = (t, cat, extra) => `<div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><span>${t}</span><span>${doc(cat).map(a => `<a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a>`).join(' · ') || extra || '<span class="st">pendente</span>'}</span></div>`;
+  el.innerHTML = `<div class="g2"><div class="box"><h3>Processo</h3>
+    <label class="f">Marca<input class="campo" data-r="marca" value="${h(r.marca || resp.marca || '')}"></label><div style="height:8px"></div>
+    <label class="f">Classe(s)<input class="campo" data-r="classe" value="${h(r.classe || '')}"></label><div style="height:8px"></div>
+    <label class="f">Resultado da viabilidade<select class="campo" data-r="viabilidade">${['', 'Marca liberada', 'Liberada com ressalvas', 'Não recomendada'].map(v => `<option ${r.viabilidade === v ? 'selected' : ''}>${v}</option>`).join('')}</select></label><div style="height:8px"></div>
+    <label class="f">Nº do processo no INPI<input class="campo" data-r="processo" value="${h(r.processo || '')}"></label><div style="height:8px"></div>
+    <label class="f">Recado que aparece para o cliente<textarea class="campo" data-r="notasCliente">${h(r.notasCliente || '')}</textarea></label><div style="height:8px"></div>
+    <label class="f">Notas internas (só você e a advogada)<textarea class="campo" data-r="notas">${h(r.notas || '')}</textarea></label>
+    <button class="btn" style="margin-top:12px" id="rSalvar">Salvar</button></div>
+    <div class="box"><h3>Documentos</h3>${linhaDoc('Parecer de viabilidade', 'parecer')}${linhaDoc('GRU do INPI', 'gru')}${linhaDoc('Procuração para assinar', 'procuracao_modelo', D.papel === 'admin' ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
+      <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><span>Procuração assinada</span>${r.procuracaoAssinada ? `<a href="${h(r.procuracaoAssinada)}" target="_blank" rel="noopener">abrir</a>` : '<span class="st">aguardando cliente</span>'}</div>
+      ${linhaDoc('Certificado', 'certificado')}
+      <h3 style="margin-top:16px">Titular</h3>${kv(ATD.servico('registro').titular.map(q => [q.t, (c.dados || {})[q.id]]))}
+      <p style="color:var(--mu);font-size:12px">Para anexar parecer, GRU ou certificado, use a aba Arquivos.</p></div></div>`;
+  $('#rSalvar').onclick = async () => { const campos = {}; $$('[data-r]', el).forEach(x => campos[x.dataset.r] = x.value.trim()); await api('registro', { id: p.id, campos }); p.registro = Object.assign(r, campos); toast('Registro salvo.'); };
+  const g = $('#gerProc'); if (g) g.onclick = async () => { g.disabled = true; g.textContent = 'Gerando…'; try { const a = await api('procuracao', { id: p.id }); D.arquivos.push(a); toast('Procuração gerada.'); abrir(p.id, 'registro'); } catch (e) { toast(e.message); g.disabled = false; g.textContent = 'Gerar com os dados'; } };
+}
+
+function tabMais(p, el) {
+  el.innerHTML = `<div class="g2"><div class="box"><h3>Tornar mensalista</h3><p style="color:var(--mu)">O cliente fechou recorrência? Marque aqui e cadastre-o no hub de pedidos. Os dados ficam disponíveis na aba Dados para copiar.</p><button class="btn gh" id="mens">Marcar como mensalista</button></div>
+    <div class="box"><h3>Encerrar</h3><p style="color:var(--mu)">Projeto perdido ou cancelado sai do quadro, mas continua nos relatórios.</p><div class="row"><button class="btn gh" id="perd">Marcar como perdido</button><button class="btn gh" id="exc" style="border-color:var(--rd);color:var(--rd)">Excluir</button></div></div></div>`;
+  $('#mens').onclick = async () => { await api('salvar', { id: p.id, status: 'mensalista' }); p.status = 'mensalista'; toast('Marcado como mensalista.'); fechar(); };
+  $('#perd').onclick = async () => { await api('salvar', { id: p.id, status: 'perdido' }); p.status = 'perdido'; toast('Marcado como perdido.'); fechar(); };
+  $('#exc').onclick = async () => { if (!dupla($('#exc'), 'Clique de novo para excluir')) return; await api('excluir', { id: p.id }); D.projetos = D.projetos.filter(x => x.id !== p.id); fechar(); };
+}
+
+/* ---------- Novo atendimento ---------- */
+function novoAtendimento() {
+  const m = document.createElement('div'); m.className = 'mod';
+  m.innerHTML = `<div class="gav"><button class="x" aria-label="Fechar">×</button><span class="tag">Cadastro manual</span><h1 style="font-size:26px">Novo atendimento</h1>
+    <p style="color:var(--mu)">Para quem chamou direto no WhatsApp. Gera o link do cliente na hora.</p>
+    <div class="g2"><label class="f">Nome<input class="campo" id="nNome"></label><label class="f">Empresa<input class="campo" id="nEmp"></label><label class="f">WhatsApp<input class="campo" id="nZap" placeholder="12 99999-9999"></label><label class="f">E-mail<input class="campo" id="nMail"></label></div>
+    <h3 style="margin-top:16px">Serviços</h3><div class="chips">${ATD.SERVICOS.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" style="margin-right:6px">${h(s.nome)}</label>`).join('')}</div>
+    <label class="f" style="margin-top:14px">Começar na etapa<select class="campo" id="nEt"><option value="">Orçamento</option><option value="proposta">Proposta</option><option value="os">Ordem de serviço (já aprovado)</option><option value="briefing">Briefing (já pago)</option></select></label>
+    <button class="btn" style="margin-top:18px" id="nCriar">Criar e abrir</button></div>`;
+  document.body.appendChild(m); $('.x', m).onclick = () => m.remove();
+  $('#nCriar').onclick = async () => { const sv = $$('input[type=checkbox]:checked', m).map(x => x.value); if (!$('#nNome').value.trim() || !sv.length) return toast('Nome e pelo menos um serviço.');
+    const so = sv.length === 1 && sv[0] === 'registro', et = $('#nEt').value;
+    const r = await api('criar', { nome: $('#nNome').value.trim(), empresa: $('#nEmp').value.trim(), whatsapp: $('#nZap').value, email: $('#nMail').value.trim(), servicos: sv, etapa: so ? '' : et });
+    m.remove(); await carregar(); abrir(r.id, et === '' ? 'proposta' : 'resumo'); };
+}
+
+/* ---------- Registro de marca ---------- */
+function telaRegistro() {
+  const regs = D.projetos.filter(p => servs(p).includes('registro') && p.status !== 'excluido');
+  const so = p => servs(p).length === 1;
+  $('#main').innerHTML = cab('Com a advogada parceira', 'Registro de marca', D.papel === 'admin' ? '<button class="btn" id="novo">+ Novo registro</button>' : '') +
+    `<div class="box" style="overflow-x:auto"><table><tr><th>Marca / cliente</th><th>Etapa</th><th style="min-width:220px">Progresso</th><th>Processo</th><th>Pendência</th></tr>${regs.map(p => {
+      const c = cli(p.clienteId), et = so(p) ? ATD.FLUXO_REGISTRO : p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), r = p.registro || {};
+      const pend = D.eventos.filter(e => e.projetoId === p.id && !visto(e)).map(e => ROT[e.tipo]).join(', ');
+      return `<tr class="cl" data-abrir="${p.id}" data-tab="registro"><td><b>${h(r.marca || c.empresa || c.nome)}</b><br><span style="color:var(--mu);font-size:12px">${h(c.nome)}${r.classe ? ' · classe ' + h(r.classe) : ''}</span></td>
+      <td>${h(etNome(p.etapa))}</td><td><div class="etp" style="margin:6px 0">${et.map((e, k) => `<span class="${k < i ? 'ok' : k === i ? 'at' : ''}"></span>`).join('')}</div></td><td>${h(r.processo || '—')}</td><td>${pend ? `<span class="st or">${h(pend)}</span>` : '<span class="st">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" style="color:var(--mu)">Nenhum registro em andamento.</td></tr>'}</table></div>
+    <div class="g3" style="margin-top:16px"><div class="box"><h3>Viabilidade antes de tudo</h3><p style="color:var(--mu);margin:0">A advogada anexa o parecer e marca o resultado. O cliente vê na hora pelo link.</p></div>
+    <div class="box"><h3>Procuração sem papel</h3><p style="color:var(--mu);margin:0">Gerada com os dados do titular. O cliente assina digitalmente (certificado ICP-Brasil ou gov.br, conforme a advogada) e envia pelo link.</p></div>
+    <div class="box"><h3>GRU é do INPI</h3><p style="color:var(--mu);margin:0">O link do cliente deixa claro que a taxa é paga ao governo e mantém o alerta de golpe sempre visível.</p></div></div>`;
+  ligarComuns();
+  const nv = $('#novo'); if (nv) nv.onclick = novoAtendimento;
+}
+
+/* ---------- Clientes ---------- */
+function telaClientes() {
+  const lista = D.clientes.slice().sort((a, b) => String(a.empresa || a.nome).localeCompare(String(b.empresa || b.nome)));
+  $('#main').innerHTML = cab('Só clientes avulsos', 'Clientes', '<input class="campo" id="busca" placeholder="Buscar" style="width:240px">') +
+    `<div class="box" style="overflow-x:auto"><table id="tc"><tr><th>Cliente</th><th>Contato</th><th>Projetos</th><th>Total contratado</th></tr>${lista.map(c => {
+      const ps = D.projetos.filter(p => p.clienteId === c.id && p.status !== 'excluido'), tot = ps.filter(p => p.aprovadoEm || ['finalizado'].includes(p.status)).reduce((s, p) => s + (Number(p.valor) || 0), 0);
+      return `<tr class="cl" data-busca="${h((c.nome + ' ' + c.empresa + ' ' + c.whatsapp + ' ' + c.email).toLowerCase())}" ${ps[0] ? `data-abrir="${ps[0].id}"` : ''}><td><b>${h(c.empresa || c.nome)}</b><br><span style="color:var(--mu);font-size:12px">${h(c.nome)}</span></td>
+      <td>${h(c.whatsapp)}<br><span style="color:var(--mu);font-size:12px">${h(c.email || '')}</span></td><td>${ps.map(p => `<span class="st" style="margin:0 4px 4px 0;display:inline-block">${h(servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(p.etapa) : p.status)}</span>`).join('')}</td><td>${tot ? brl(tot) : '—'}</td></tr>`; }).join('')}</table></div>`;
+  $('#busca').oninput = e => { const t = e.target.value.toLowerCase(); $$('#tc tr[data-busca]').forEach(r => r.style.display = r.dataset.busca.includes(t) ? '' : 'none'); };
+  ligarComuns();
+}
+
+/* ---------- Financeiro e relatórios ---------- */
+let PER = 'mes';
+function telaFinanceiro() {
+  const agora = new Date(), ini = PER === 'mes' ? new Date(agora.getFullYear(), agora.getMonth(), 1) : PER === 'ano' ? new Date(agora.getFullYear(), 0, 1) : new Date(0);
+  const noPer = v => v && new Date(v) >= ini;
+  const proj = D.projetos.filter(p => p.status !== 'excluido');
+  const recebidos = proj.filter(p => noPer(p.criado)), fechados = proj.filter(p => noPer(p.aprovadoEm) || (p.aprovadoEm == null && noPer(p.criado) && D.pagamentos.some(x => x.projetoId === p.id && x.status === 'confirmado')));
+  const pagos = D.pagamentos.filter(x => x.status === 'confirmado' && noPer(x.pagoEm)), receb = pagos.reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const aRec = D.pagamentos.filter(x => x.status !== 'confirmado'), aRecV = aRec.reduce((s, x) => s + (Number(x.valor) || 0), 0);
+  const ticket = fechados.length ? fechados.reduce((s, p) => s + (Number(p.valor) || 0), 0) / fechados.length : 0;
+  const porServ = {}; fechados.forEach(p => { const ss = servs(p); ss.forEach(s => porServ[s] = (porServ[s] || 0) + (Number(p.valor) || 0) / ss.length); });
+  const maxS = Math.max(1, ...Object.values(porServ));
+  const fins = proj.filter(p => p.status === 'finalizado' && p.aprovadoEm), tempo = fins.length ? Math.round(fins.reduce((s, p) => s + (new Date(p.atualizado) - new Date(p.aprovadoEm)) / 864e5, 0) / fins.length) : 0;
+  $('#main').innerHTML = cab('Só clientes avulsos', 'Financeiro e relatórios', `<div class="chips">${[['mes', 'Este mês'], ['ano', 'Este ano'], ['tudo', 'Tudo']].map(([k, t]) => `<button class="chip ${PER === k ? 'on' : ''}" data-per="${k}">${t}</button>`).join('')}</div><button class="btn gh" id="csv">Exportar CSV</button>`) +
+    `<div class="g3"><div class="box"><span class="tag">Orçamentos recebidos</span><div class="num">${recebidos.length}</div></div>
+    <div class="box"><span class="tag">Fechados</span><div class="num">${fechados.length} <span style="font-size:14px;color:var(--mu);font-weight:500">${recebidos.length ? Math.round(fechados.length / recebidos.length * 100) + '%' : ''}</span></div></div>
+    <div class="box"><span class="tag">Ticket médio</span><div class="num">${brl(ticket)}</div></div>
+    <div class="box"><span class="tag">Recebido</span><div class="num">${brl(receb)}</div></div>
+    <div class="box"><span class="tag">A receber (total)</span><div class="num">${brl(aRecV)}</div></div>
+    <div class="box"><span class="tag">Tempo médio do projeto</span><div class="num">${tempo ? tempo + ' dias' : '—'}</div></div></div>
+    <div class="g2" style="margin-top:14px"><div class="box"><h3>Serviços mais vendidos</h3>${Object.entries(porServ).sort((a, b) => b[1] - a[1]).map(([s, v]) => `<div style="margin:10px 0"><div class="row" style="justify-content:space-between"><span>${h(servNome(s))}</span><span style="color:var(--mu)">${brl(v)}</span></div><div class="bar"><i style="width:${Math.round(v / maxS * 100)}%"></i></div></div>`).join('') || '<p style="color:var(--mu)">Sem vendas no período.</p>'}</div>
+    <div class="box"><h3>A receber</h3><table>${aRec.map(x => { const p = prj(x.projetoId) || {}; return `<tr class="cl" data-abrir="${p.id}" data-tab="pagamentos"><td>${h(cli(p.clienteId).empresa || cli(p.clienteId).nome)}<br><span style="color:var(--mu);font-size:12px">${h(x.descricao)}</span></td><td style="text-align:right">${brl(x.valor)}<br><span class="st ${x.status === 'enviado' ? 'or' : ''}">${x.status === 'enviado' ? 'conferir' : 'pendente'}</span></td></tr>`; }).join('') || '<tr><td style="color:var(--mu)">Nada a receber.</td></tr>'}</table></div></div>`;
+  $$('[data-per]').forEach(b => b.onclick = () => { PER = b.dataset.per; telaFinanceiro(); });
+  $('#csv').onclick = () => { const l = [['Cliente', 'Empresa', 'Serviços', 'Etapa', 'Status', 'Valor', 'Criado', 'Aprovado']].concat(proj.map(p => { const c = cli(p.clienteId); return [c.nome, c.empresa, servs(p).map(servNome).join(' + '), etNome(p.etapa), p.status, p.valor, dt(p.criado), dt(p.aprovadoEm)]; }));
+    const csv = l.map(r => r.map(v => '"' + String(v == null ? '' : v).replace(/"/g, '""') + '"').join(';')).join('\n'), a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob(['﻿' + csv], { type: 'text/csv' })); a.download = 'atendimento-relatorio.csv'; a.click(); };
+  ligarComuns();
+}
+
+/* ---------- Comunicados ---------- */
+const MODELOS = {
+  Recesso: { titulo: 'Recesso de fim de ano', texto: 'Informamos que estaremos em recesso de 23/12 a 06/01, em regime de plantão apenas para informações. Retornamos às atividades em 07/01. Agradecemos a parceria ao longo do ano e desejamos boas festas e um novo ano abençoado.' },
+  Feriado: { titulo: 'Feriado', texto: 'No dia [DATA], feriado de [NOME DO FERIADO], não haverá expediente. Retornamos no dia [DATA]. Pedidos enviados até [DATA] seguem os prazos normais.' },
+  'Ausência': { titulo: 'Comunicado de ausência', texto: 'De [DATA] a [DATA] estarei em [MOTIVO], com atendimento reduzido. Mensagens serão respondidas a partir de [DATA].' },
+  'Dia do Cliente': { titulo: 'Feliz Dia do Cliente', texto: 'Hoje é dia de agradecer a você, que confia no nosso trabalho. Cada projeto é uma honra. Obrigado pela parceria!' },
+  Personalizado: { titulo: '', texto: '' }
+};
+let COM = null;
+function telaComunicados() {
+  const c = COM || { tipo: 'Recesso', titulo: MODELOS.Recesso.titulo, texto: MODELOS.Recesso.texto, inicio: '', fim: '', ativo: false };
+  const alvos = D.clientes.filter(cl => D.projetos.some(p => p.clienteId === cl.id && p.status === 'ativo'));
+  $('#main').innerHTML = cab('Com a sua marca', 'Comunicados') +
+    `<div style="display:flex;gap:20px;flex-wrap:wrap"><div class="box" style="flex:1;min-width:320px">
+      <div class="chips">${Object.keys(MODELOS).map(k => `<button class="chip ${c.tipo === k ? 'on' : ''}" data-mod="${k}">${k}</button>`).join('')}</div>
+      <label class="f" style="margin-top:14px">Título<input class="campo" id="cTit" value="${h(c.titulo)}"></label>
+      <label class="f" style="margin-top:10px">Texto<textarea class="campo" id="cTxt" style="min-height:130px">${h(c.texto)}</textarea></label>
+      <div class="g2" style="margin-top:10px"><label class="f">Mostrar a partir de<input class="campo" type="date" id="cIni" value="${h(String(c.inicio || '').slice(0, 10))}"></label><label class="f">Até<input class="campo" type="date" id="cFim" value="${h(String(c.fim || '').slice(0, 10))}"></label></div>
+      <label class="row" style="margin-top:12px;font-size:13px"><input type="checkbox" id="cAtv" ${c.ativo === true || c.ativo === 'TRUE' ? 'checked' : ''}> Mostrar como aviso em todos os links de clientes nesse período</label>
+      <div class="row" style="margin-top:14px"><button class="btn" id="cSalvar">Salvar comunicado</button><button class="btn gh" id="cFeed">Baixar arte feed</button><button class="btn gh" id="cStory">Baixar arte story</button><button class="btn gh" id="cCop">Copiar texto</button></div>
+      <h3 style="margin-top:22px">Enviar para clientes com projeto ativo (${alvos.length})</h3>
+      <p style="color:var(--mu);font-size:12px;margin-top:0">Para enviar a todos de uma vez, use uma lista de transmissão do WhatsApp Business (os clientes precisam ter o seu número salvo). Ou envie um a um:</p>
+      <div class="row">${alvos.map(cl => `<a class="btn gh pq" target="_blank" rel="noopener" href="https://wa.me/55${String(cl.whatsapp).replace(/\D/g, '').replace(/^55/, '')}?text=${encodeURIComponent('*' + c.titulo + '*\n\n' + c.texto)}">${h(cl.empresa || cl.nome)}</a>`).join('') || '<span style="color:var(--mu)">Nenhum cliente com projeto ativo.</span>'}</div></div>
+    <div style="width:340px;max-width:100%"><span class="tag">Prévia</span><canvas id="cv" width="1080" height="1350" style="margin-top:10px;width:100%"></canvas>
+      <h3 style="margin-top:18px">Salvos</h3>${D.comunicados.map(x => `<div class="box" style="margin-bottom:8px;padding:12px"><b>${h(x.titulo)}</b> ${x.ativo === true || x.ativo === 'TRUE' ? '<span class="st ok">no ar</span>' : ''}<br><button class="lnk" data-ed="${x.id}">editar</button><button class="lnk" data-del="${x.id}">remover</button></div>`).join('') || '<p style="color:var(--mu)">Nenhum.</p>'}</div></div>`;
+  const ler = () => ({ id: c.id, tipo: c.tipo, titulo: $('#cTit').value.trim(), texto: $('#cTxt').value.trim(), inicio: $('#cIni').value, fim: $('#cFim').value, ativo: $('#cAtv').checked });
+  const desenhar = (alt) => arte($('#cv'), ler(), alt);
+  $$('[data-mod]').forEach(b => b.onclick = () => { COM = Object.assign({}, ler(), { tipo: b.dataset.mod }, MODELOS[b.dataset.mod], { id: null }); telaComunicados(); });
+  ['cTit', 'cTxt'].forEach(i => $('#' + i).oninput = () => desenhar());
+  $('#cSalvar').onclick = async () => { const r = await api('comunicado', { comunicado: ler() }); COM = Object.assign(ler(), { id: r.id }); await carregar(); toast('Comunicado salvo.'); };
+  $('#cCop').onclick = () => { navigator.clipboard && navigator.clipboard.writeText('*' + $('#cTit').value + '*\n\n' + $('#cTxt').value); toast('Texto copiado.'); };
+  const baixar = (alt, nome) => { const cv = document.createElement('canvas'); cv.width = 1080; cv.height = alt; arte(cv, ler(), alt).then(() => { const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = nome; a.click(); }); };
+  $('#cFeed').onclick = () => baixar(1350, 'comunicado-feed.png');
+  $('#cStory').onclick = () => baixar(1920, 'comunicado-story.png');
+  $$('[data-ed]').forEach(b => b.onclick = () => { COM = D.comunicados.find(x => x.id === b.dataset.ed); telaComunicados(); });
+  $$('[data-del]').forEach(b => b.onclick = async () => { if (!dupla(b, 'confirmar')) return; await api('comunicado', { comunicado: { id: b.dataset.del, remover: true } }); await carregar(); });
+  desenhar();
+}
+async function arte(cv, c, alt) {
+  alt = alt || cv.height; cv.height = alt;
+  try { await document.fonts.load('900 60px Clan'); await document.fonts.load('900 60px Manrope'); } catch (e) {}
+  const x = cv.getContext('2d'), F = (w, s) => `${w} ${s}px Clan, Manrope, sans-serif`, M = 110, W = 1080 - M * 2;
+  x.fillStyle = '#F5F5F2'; x.fillRect(0, 0, 1080, alt);
+  x.fillStyle = '#E2551F'; x.fillRect(M, M, 60, 6);
+  x.fillStyle = '#5E5E5A'; x.font = F(700, 26); x.fillText('COMUNICADO', M, M + 60);
+  const quebra = (t, w) => { const ls = []; String(t).split('\n').forEach(par => { let l = ''; par.split(' ').forEach(p => { const tt = l ? l + ' ' + p : p; if (x.measureText(tt).width > w && l) { ls.push(l); l = p; } else l = tt; }); ls.push(l); }); return ls; };
+  x.fillStyle = '#111'; x.font = F(900, 92); let y = M + 190;
+  quebra(c.titulo || 'Título', W).forEach(l => { x.fillText(l, M, y); y += 100; });
+  x.font = F(400, 40); x.fillStyle = '#2C2C29'; y += 30;
+  quebra(c.texto || '', W).forEach(l => { x.fillText(l, M, y); y += 58; });
+  const by = alt - M;
+  x.fillStyle = '#111';
+  const tri = (pts) => { x.beginPath(); x.moveTo(M + pts[0] * 1.6, by - 38 + pts[1] * 1.6); x.lineTo(M + pts[2] * 1.6, by - 38 + pts[3] * 1.6); x.lineTo(M + pts[4] * 1.6, by - 38 + pts[5] * 1.6); x.fill(); };
+  tri([0, 0, 8, 0, 5.5, 15]); tri([22, 0, 30, 0, 24.5, 15]); tri([15, 8, 19, 24, 11, 24]);
+  x.fillRect(M + 66, by - 38, 2, 38);
+  x.font = F(700, 28); x.fillText('Wilson Amorim', M + 86, by - 14); x.font = F(400, 22); x.fillStyle = '#5E5E5A'; x.fillText('Comunicação Estratégica', M + 86, by + 14);
+}
+
+/* ---------- Configurações ---------- */
+function telaConfig() {
+  const cf = D.config, site = (cf.site || ATD.SITE) + '/atendimento/';
+  $('#main').innerHTML = cab('Atendimento', 'Configurações') +
+    `<div class="g2"><div class="box"><h3>Links para enviar</h3>
+      <div class="row" style="justify-content:space-between;padding:8px 0"><span>Comece por aqui (primeiro contato)</span><button class="btn gh pq" data-cp="${site}">Copiar</button></div>
+      ${ATD.SERVICOS.map(s => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--ln)"><span>Orçamento · ${h(s.nome)}</span><button class="btn gh pq" data-cp="${site}?s=${s.id}#orcamento">Copiar</button></div>`).join('')}
+      <p style="color:var(--mu);font-size:12px">Dica: salve estes links como respostas rápidas no WhatsApp Business (ex.: /orcamento, /site, /capa).</p></div>
+    <div class="box"><h3>Avisos insistentes no Telegram (grátis)</h3>
+      <ol style="color:var(--mu);padding-left:18px;margin-top:0"><li>No Telegram, fale com <b>@BotFather</b>, envie <b>/newbot</b> e copie o token.</li><li>Cole o token abaixo e salve.</li><li>Abra o seu robô, envie "oi" e clique em Testar.</li></ol>
+      <label class="f">Token do robô<input class="campo" id="tgTk" placeholder="${cf.telegram ? 'configurado (cole para trocar)' : '123456:ABC…'}"></label>
+      <div class="g2" style="margin-top:10px"><label class="f">Repetir a cada (min)<input class="campo" id="tgInt" value="${h(cf.intervalo)}"></label><label class="f">Silêncio (ex.: 21-7)<input class="campo" id="tgSil" value="${h(cf.silencio)}"></label></div>
+      <div class="row" style="margin-top:12px"><button class="btn gh" id="tgSalvar">Salvar</button><button class="btn" id="tgTeste">Testar</button></div></div>
+    <div class="box"><h3>PIX</h3><label class="f">Chave PIX<input class="campo" id="pxCh" value="${h(cf.pix)}"></label><p style="color:var(--mu);font-size:12px">O QR Code é gerado com o valor exato de cada parcela, sem taxa.</p><button class="btn gh" id="pxSalvar">Salvar</button></div>
+    <div class="box"><h3>Arquivos e procuração</h3><label class="f">Prazo de download (dias)<input class="campo" id="prz" value="${h(cf.prazo)}"></label><div style="height:10px"></div>
+      <label class="f">ID do modelo de procuração (Google Doc)<input class="campo" id="proc" placeholder="Cole o ID do documento modelo da advogada"></label>
+      <p style="color:var(--mu);font-size:12px">No modelo, use os marcadores {{RAZAO}} {{DOC}} {{ENDERECO}} {{PROPRIETARIO}} {{CPF}} {{ESTADO_CIVIL}} {{EMAIL}} {{TELEFONE}} {{MARCA}} {{CIDADE_DATA}}.</p><button class="btn gh" id="arqSalvar">Salvar</button></div></div>`;
+  $$('[data-cp]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.cp); toast('Link copiado.'); });
+  const salvar = async v => { await api('config', { valores: v }); toast('Salvo.'); await carregar(); };
+  $('#tgSalvar').onclick = () => { const v = { INTERVALO_MIN: $('#tgInt').value, SILENCIO: $('#tgSil').value }; if ($('#tgTk').value.trim()) v.TELEGRAM_TOKEN = $('#tgTk').value.trim(); salvar(v); };
+  $('#tgTeste').onclick = async () => { try { await api('telegramTeste'); toast('Mensagem de teste enviada ao Telegram.'); await carregar(); } catch (e) { toast(e.message); } };
+  $('#pxSalvar').onclick = () => salvar({ PIX_CHAVE: $('#pxCh').value.trim() });
+  $('#arqSalvar').onclick = () => { const v = { PRAZO_DIAS: $('#prz').value }; if ($('#proc').value.trim()) v.PROC_TEMPLATE_ID = $('#proc').value.trim(); salvar(v); };
+}
+
+/* ---------- Início ---------- */
+if (DEMO) $('#demo').innerHTML = '<div class="demo">Modo demonstração · dados de exemplo salvos só neste navegador · <button class="lnk" style="color:inherit" onclick="ATD_DEMO.reiniciar();location.reload()">reiniciar exemplo</button></div>';
+ROTA = (location.hash || '#responder').slice(1) || 'responder';
+if (CHAVE) carregar().catch(() => login()); else login();
+</script>
+</body>
+</html>
