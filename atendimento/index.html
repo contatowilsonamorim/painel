@@ -452,14 +452,26 @@ function tabMais(p, el) {
 const BASE_CLI = [{ id: 'nome', t: 'Nome da pessoa de contato' }, { id: 'empresa', t: 'Nome da empresa (fantasia)' }, { id: 'whatsapp', t: 'Celular / WhatsApp' }, { id: 'email', t: 'E-mail' }];
 const camposCadastro = () => BASE_CLI.concat(ATD.DADOS_OS, ATD.servico('registro').titular).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
 const iaZona = () => `<div class="ia"><div class="ic">⚡</div><div style="flex:1"><b>Preencher automático</b><span>Cole aqui a mensagem ou o print que o cliente mandou no WhatsApp. Com o CNPJ, busco razão social, endereço e sócio na Receita. Confira antes de salvar.</span>
-  <textarea class="campo iaT" rows="2" placeholder="Clique aqui e cole (Ctrl+V)" style="margin-top:8px;width:100%;resize:vertical"></textarea>${D && D.config && D.config.ia ? '<input type="file" accept="image/*" hidden>' : ''}</div></div>`;
+  <textarea class="campo iaT" rows="2" autocomplete="off" name="cola-${Date.now()}" placeholder="Clique aqui e cole (Ctrl+V)" style="margin-top:8px;width:100%;resize:vertical"></textarea>${D && D.config && D.config.ia ? '<input type="file" accept="image/*" hidden>' : ''}</div></div>`;
 const tituloNome = t => String(t || '').toLowerCase().replace(/(^|[\s\/-])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase()).replace(/\b(Ltda|Me|Epp|Eireli|S\/a|Sa)\b/gi, w => w.toUpperCase() === 'LTDA' ? 'Ltda' : w.toUpperCase());
+function docValido(n) {
+  const d = n.split('').map(Number); if (/^(\d)\1+$/.test(n)) return false;
+  const dv = (len, pesos) => { const s = pesos.reduce((a, p, i) => a + d[i] * p, 0) % 11; return s < 2 ? 0 : 11 - s; };
+  if (n.length === 11) return dv(9, [10, 9, 8, 7, 6, 5, 4, 3, 2]) === d[9] && dv(10, [11, 10, 9, 8, 7, 6, 5, 4, 3, 2]) === d[10];
+  if (n.length === 14) return dv(12, [5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === d[12] && dv(13, [6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2]) === d[13];
+  return false;
+}
+function achaDoc(t, tam) { /* acha CNPJ (14) ou CPF (11) mesmo com pontuação torta do print, e confere os dígitos */
+  for (const m of String(t).match(/\d[\d.\s\/,|\-]{8,26}\d/g) || []) { const n = m.replace(/\D/g, '');
+    for (let i = 0; i + tam <= n.length; i++) { const c = n.substr(i, tam); if (docValido(c)) return { txt: m, num: c }; } }
+  return null;
+}
 async function lerTexto(t) {
   const r = {}, so = x => String(x).replace(/\D/g, '');
-  const cnpj = t.match(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/), sem = cnpj ? t.replace(cnpj[0], ' ') : t;
-  const cpf = sem.match(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/), mail = t.match(/[\w.+-]+@[\w-]+\.[\w.]+/), cep = sem.match(/\b\d{5}-?\d{3}\b/);
-  const tel = sem.replace(cpf ? cpf[0] : '#', ' ').match(/(?:\+?55\s?)?\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/);
-  const cartao = /PESSOA JUR[IÍ]DICA|COMPROVANTE DE INSCRI/i.test(t); /* cartão CNPJ: contato é do contador */
+  const cj = achaDoc(t, 14), cnpj = cj ? [cj.num] : null, sem = cj ? t.replace(cj.txt, ' ') : t;
+  const cartao = /PESSOA JUR[IÍ]DICA|COMPROVANTE DE INSCRI/i.test(t); /* cartão CNPJ: contato é do contador e não há CPF */
+  const cf = cartao ? null : achaDoc(sem, 11), cpf = cf ? [cf.num] : null, mail = t.match(/[\w.+-]+@[\w-]+\.[\w.]+/), cep = sem.match(/\b\d{5}-?\d{3}\b/);
+  const tel = sem.replace(cf ? cf.txt : '#', ' ').match(/(?:\+?55\s?)?\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/);
   if (cpf) { const c = so(cpf[0]); r.cpf = r.cpf_resp = c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
   if (mail && !cartao) r.email = mail[0].toLowerCase();
   if (tel && !cartao) { const n = so(tel[0]).replace(/^55(?=\d{10,11}$)/, ''); r.telefone = r.whatsapp = n.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3'); }
@@ -485,10 +497,20 @@ async function lerTexto(t) {
 }
 /* Leitura de imagem no próprio navegador (Tesseract, grátis, nada sai do seu PC) */
 let _tess;
-function ocr(file) {
+function prepara(file, limiar) {
+  return new Promise((ok, erro) => { const u = URL.createObjectURL(file), im = new Image();
+    im.onload = () => { const k = Math.min(3, 2600 / Math.max(im.width, im.height)) || 1, cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
+      const x = cv.getContext('2d'); x.imageSmoothingQuality = 'high'; x.fillStyle = '#fff'; x.fillRect(0, 0, cv.width, cv.height); x.drawImage(im, 0, 0, cv.width, cv.height);
+      if (limiar) { const d = x.getImageData(0, 0, cv.width, cv.height), p = d.data; for (let i = 0; i < p.length; i += 4) { const v = (p[i] * .3 + p[i + 1] * .59 + p[i + 2] * .11) > limiar ? 255 : 0; p[i] = p[i + 1] = p[i + 2] = v; } x.putImageData(d, 0, 0); }
+      URL.revokeObjectURL(u); cv.toBlob(ok, 'image/png'); };
+    im.onerror = () => erro(new Error('Não consegui abrir essa imagem.')); im.src = u; });
+}
+async function ocr(file) {
   if (!_tess) _tess = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
     sc.onload = () => Tesseract.createWorker('por').then(ok, erro); sc.onerror = () => erro(new Error('Não consegui carregar o leitor de imagem.')); document.head.appendChild(sc); });
-  return _tess.then(w => w.recognize(file)).then(r => r.data.text || '');
+  const w = await _tess; let t = '';
+  for (const lim of [150, 0, 190]) { t += '\n' + (await w.recognize(await prepara(file, lim))).data.text; if (achaDoc(t, 14)) break; }
+  return t;
 }
 function imgBase64(file) {
   return new Promise((ok, erro) => { const u = URL.createObjectURL(file), im = new Image();
