@@ -420,15 +420,23 @@ async function telaAcervo(pre) {
       <label>Cliente<select id="fc"><option value="">Todos</option>${INI.clientes.map(c => `<option>${h(c.nome)}</option>`).join('')}</select></label>
       <label>Tipo<select id="ft"><option value="">Todos</option><option value="logo">Logo</option><option value="foto">Foto</option><option value="fundo">Fundo</option><option value="elemento">Elemento</option><option value="template">Template</option><option value="final">Arte final</option></select></label>
       <button class="btn" style="min-height:52px">Buscar</button></form>
-    <div id="res"><p class="muted">Sem cliente e sem tipo, a busca roda no Drive inteiro pelo nome do arquivo.</p></div>`, 1);
+    <div id="res"><p class="muted">Busca nos links e pastas dos clientes, no quadro de informações do Trello e nos arquivos do Drive. Ex.: fotos pastores, logos ministérios, reunião zeentech, login drive.</p></div>`, 1);
   $('#fb').onsubmit = async e => {
     e.preventDefault(); const res = $('#res'); res.innerHTML = espera('Buscando…');
+    const q = $('#q').value, cliente = $('#fc').value, tipo = $('#ft').value;
+    const lk = (q.trim() || cliente) && !tipo ? api('buscarLinks', { q, cliente }).catch(() => []) : Promise.resolve([]);
+    let L = [];
     try {
-      const a = await api('buscar', { q: $('#q').value, cliente: $('#fc').value, tipo: $('#ft').value });
-      res.innerHTML = a.length ? `<p class="muted">${a.length}${a.length === 60 ? '+' : ''} arquivo(s)</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${a.map(f => `<div class="arq">
+      const pa = api('buscar', { q, cliente, tipo }).catch(er => { if (!CHAVE) throw er; return []; });
+      L = await lk; const a = await pa;
+      const links = L.length ? `<h2>Links, pastas e acessos</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px;margin-bottom:28px">${L.map(l => `<div class="card" style="padding:18px;gap:6px">
+        <span class="muted" style="font-size:12px">${h(l.cliente)} · ${h(l.tipo)}${l.fonte === 'Trello' ? ' · Trello' : ''}</span><b>${h(l.nome)}</b>
+        ${l.links.map(x => `<a href="${h(x.url)}" target="_blank" rel="noopener" style="font-size:13px;font-weight:600">${h(x.rotulo || 'Abrir link')} ↗</a>`).join('')}
+        <a class="btn s" style="align-self:flex-start;margin-top:6px" href="${h(l.url)}" target="_blank" rel="noopener">${l.tipo === 'Acesso' ? 'Ver acesso no Trello' : 'Abrir'} ↗</a></div>`).join('')}</div>${a.length ? '<h2>Arquivos no Drive</h2>' : ''}` : '';
+      res.innerHTML = links + (a.length ? `<p class="muted">${a.length}${a.length === 60 ? '+' : ''} arquivo(s)</p><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(200px,1fr))">${a.map(f => `<div class="arq">
         <a class="th" href="${h(f.abrir)}" target="_blank" rel="noopener">${f.previa ? `<img loading="lazy" src="${h(f.previa)}" alt="" referrerpolicy="no-referrer" onerror="this.replaceWith('${h((f.nome.split('.').pop() || 'ARQ').slice(0, 5).toUpperCase())}')">` : h((f.nome.split('.').pop() || 'ARQ').slice(0, 5).toUpperCase())}</a>
         <div class="d"><b>${h(f.nome)}</b><span class="muted">${h(f.onde || 'Drive')} · ${h(f.data)} · ${f.kb > 1024 ? (f.kb / 1024).toFixed(1) + ' MB' : f.kb + ' KB'}</span>
-          <div class="row" style="gap:8px"><a class="btn s" href="${h(f.abrir)}" target="_blank" rel="noopener">Abrir</a><a class="btn g s" href="${h(f.baixar)}" target="_blank" rel="noopener">Baixar</a></div></div></div>`).join('')}</div>` : '<p class="muted">Nada encontrado.</p>';
+          <div class="row" style="gap:8px"><a class="btn s" href="${h(f.abrir)}" target="_blank" rel="noopener">Abrir</a><a class="btn g s" href="${h(f.baixar)}" target="_blank" rel="noopener">Baixar</a></div></div></div>`).join('')}</div>` : (L.length ? '' : '<p class="muted">Nada encontrado.</p>'));
     } catch (er) { res.innerHTML = `<p>${h(er.message)}</p>`; }
   };
   if (pre) { $('#q').value = pre; $('#fb').requestSubmit(); } else $('#q').focus();
