@@ -72,7 +72,7 @@ h3{margin:0 0 8px;font-size:15px;font-weight:700}
 .kc i{font-style:normal;font-size:11px;color:var(--mu);font-weight:700}
 .kc.at i{color:var(--or)}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
-.ia{border:1.5px dashed #3A3A36;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:center;cursor:text;outline:none;transition:.15s;margin:14px 0 4px}
+.ia{border:1.5px dashed #3A3A36;border-radius:14px;padding:16px 18px;display:flex;gap:14px;align-items:flex-start;outline:none;transition:.15s;margin:14px 0 4px}
 .ia:hover,.ia:focus,.ia.on{border-color:var(--or);background:rgba(242,107,29,.06)}.ia b{display:block;font-size:14px}.ia span{color:var(--mu);font-size:12.5px}
 .ia .ic{width:34px;height:34px;border-radius:10px;background:rgba(242,107,29,.14);color:var(--or);display:grid;place-items:center;flex:none;font-weight:800}
 .ia.lendo .ic{animation:pulso 1s infinite}@keyframes pulso{50%{opacity:.35}}.lido{box-shadow:0 0 0 1.5px var(--or) inset}
@@ -451,7 +451,8 @@ function tabMais(p, el) {
 /* ---------- Preencher automático: texto do WhatsApp + CNPJ (BrasilAPI) + IA opcional ---------- */
 const BASE_CLI = [{ id: 'nome', t: 'Nome da pessoa de contato' }, { id: 'empresa', t: 'Nome da empresa (fantasia)' }, { id: 'whatsapp', t: 'Celular / WhatsApp' }, { id: 'email', t: 'E-mail' }];
 const camposCadastro = () => BASE_CLI.concat(ATD.DADOS_OS, ATD.servico('registro').titular).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
-const iaZona = () => `<div class="ia" tabindex="0" title="Clique aqui e cole (Ctrl+V)"><div class="ic">⚡</div><div><b>Preencher automático</b><span>Clique aqui e cole (Ctrl+V) a mensagem que o cliente mandou no WhatsApp. Com o CNPJ, busco razão social, endereço e sócio na Receita. Confira antes de salvar.</span>${D && D.config && D.config.ia ? '<input type="file" accept="image/*" hidden>' : ''}</div></div>`;
+const iaZona = () => `<div class="ia"><div class="ic">⚡</div><div style="flex:1"><b>Preencher automático</b><span>Cole aqui a mensagem que o cliente mandou no WhatsApp. Com o CNPJ, busco razão social, endereço e sócio na Receita. Confira antes de salvar.</span>
+  <textarea class="campo iaT" rows="2" placeholder="Clique aqui e cole (Ctrl+V)" style="margin-top:8px;width:100%;resize:vertical"></textarea>${D && D.config && D.config.ia ? '<input type="file" accept="image/*" hidden>' : ''}</div></div>`;
 const tituloNome = t => String(t || '').toLowerCase().replace(/(^|[\s\/-])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase()).replace(/\b(Ltda|Me|Epp|Eireli|S\/a|Sa)\b/gi, w => w.toUpperCase() === 'LTDA' ? 'Ltda' : w.toUpperCase());
 async function lerTexto(t) {
   const r = {}, so = x => String(x).replace(/\D/g, '');
@@ -496,9 +497,9 @@ function ligarIA(raiz, campos, preencher) {
       const ok = {}; campos.forEach(q => { if (r[q.id]) ok[q.id] = r[q.id]; }); r = ok; const n = Object.keys(r).length; if (!n) toast('Não encontrei dados de cadastro nesse conteúdo.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
     catch (e) { toast(e.message); } finally { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher automático'; } };
   const arquivo = async f => { if (!f || !/^image\//.test(f.type)) return toast('Use uma imagem (print ou foto).'); try { await ler({ imagem: await imgBase64(f), mime: 'image/jpeg' }); } catch (e) { toast(e.message); } };
-  raiz.addEventListener('paste', e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/'));
-    if (it) { e.preventDefault(); arquivo(it.getAsFile()); return; }
-    if (e.target === z || z.contains(e.target) || !/INPUT|TEXTAREA/.test(e.target.tagName)) { const t = e.clipboardData.getData('text'); if (t && t.trim()) { e.preventDefault(); ler({ texto: t }); } } });
+  const ta = $('.iaT', z); let tm;
+  ta.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); arquivo(it.getAsFile()); } });
+  ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { const t = ta.value.trim(); if (t.length >= 5) ler({ texto: t }); }, 500); });
   z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('on'); }); z.addEventListener('dragleave', () => z.classList.remove('on'));
   z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('on'); arquivo(e.dataTransfer.files[0]); });
   const fi = $('input[type=file]', z); if (fi) fi.onchange = e => arquivo(e.target.files[0]);
