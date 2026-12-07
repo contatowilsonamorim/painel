@@ -168,8 +168,34 @@ const LOGO = () => '<svg width="22" height="18" viewBox="0 0 30 24" aria-hidden=
 async function carregar(silencioso) {
   D = await api('tudo');
   if (D.papel === 'advogada' && !['registro', 'responder'].includes(ROTA)) ROTA = 'registro';
-  render();
-  clearInterval(TIMER); TIMER = setInterval(async () => { if ($('.mod')) return; try { D = await api('tudo'); render(); } catch (e) {} }, 60000);
+  render(); avisarPC();
+  clearInterval(TIMER); TIMER = setInterval(async () => { try { D = await api('tudo'); if (!$('.mod')) render(); avisarPC(); } catch (e) {} }, 60000);
+}
+
+/* ---------- Avisos no PC (notificação do Windows, grátis) ---------- */
+const PC = { pode: () => 'Notification' in window, ligado: () => 'Notification' in window && Notification.permission === 'granted' };
+function avisarPC() {
+  if (!PC.ligado() || !D) return;
+  const pend = pendentes().filter(e => e.tipo !== 'lembrete');
+  let ja = {}; try { ja = JSON.parse(mem.get('atd-avisados') || '{}'); } catch (x) {}
+  const abrir = n => { n.onclick = () => { window.focus(); ROTA = 'responder'; render(); n.close(); }; };
+  pend.filter(e => !ja[e.id]).slice(0, 5).forEach(e => {
+    const p = prj(e.projetoId), c = p ? cli(p.clienteId) : {};
+    try { const n = new Notification(ROT[e.tipo] || 'Atendimento', { body: (c.nome || '') + (c.empresa ? ' · ' + c.empresa : '') + (e.resumo ? '\n' + resumo(e) : ''), tag: 'atd-' + e.id, requireInteraction: true }); abrir(n); } catch (x) {}
+    ja[e.id] = Date.now();
+  });
+  const min = Number(D.config.intervalo) || 10, ult = Number(mem.get('atd-insistiu') || 0);
+  if (pend.length && Date.now() - ult > min * 60000 && pend.some(e => Date.now() - (ja[e.id] || 0) > min * 60000)) {
+    try { const n = new Notification(pend.length === 1 ? '1 atendimento esperando você' : pend.length + ' atendimentos esperando você', { body: pend.slice(0, 3).map(e => ROT[e.tipo]).join(' · ') + '\nClique para responder.', tag: 'atd-insistir', renotify: true, requireInteraction: true }); abrir(n); } catch (x) {}
+    mem.set('atd-insistiu', String(Date.now()));
+  }
+  const vivos = {}; pend.forEach(e => { if (ja[e.id]) vivos[e.id] = ja[e.id]; }); mem.set('atd-avisados', JSON.stringify(vivos));
+}
+async function ligarPC() {
+  if (!PC.pode()) return toast('Este navegador não mostra notificações.');
+  const r = await Notification.requestPermission();
+  if (r === 'granted') { mem.set('atd-avisados', null); new Notification('Avisos no PC ligados', { body: 'Você vai ser avisado aqui sempre que um cliente fizer algo.' }); render(); }
+  else toast('O navegador bloqueou. Libere as notificações no cadeado ao lado do endereço.');
 }
 
 /* ---------- Casca ---------- */
@@ -181,10 +207,10 @@ function render() {
     : [['responder', 'Responder agora'], ['projetos', 'Projetos'], ['registro', 'Registro de marca'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro e relatórios'], ['comunicados', 'Comunicados'], ['config', 'Configurações']];
   $('#raiz').innerHTML = `<div class="app"><aside class="sb"><a class="lg" href="../">${LOGO()}<span>Hub ›</span><b>Atendimento</b></a>
     ${nav.map(([k, t]) => `<a class="it ${ROTA === k ? 'on' : ''}" href="#${k}" data-r="${k}">${t}${k === 'responder' && n ? `<span class="ct">${n}</span>` : ''}</a>`).join('')}
-    <div class="rod">${adv ? 'Acesso da advogada: só os registros de marca.' : (D.config.telegram ? 'Avisos no Telegram ligados.<br>Insistir a cada ' + h(D.config.intervalo) + ' min.' : 'Avisos no Telegram desligados. Ligue em Configurações.')}<br><button class="lnk" id="sair" style="padding:6px 0 0">Sair</button></div></aside>
+    <div class="rod">${PC.ligado() ? 'Avisos no PC ligados.<br>Insistir a cada ' + h(D.config.intervalo || 10) + ' min.' : '<button class="btn" id="pcOn" style="width:100%;margin-bottom:8px">Ligar avisos no PC</button>'}${adv ? '<br>Acesso da advogada: só os registros de marca.' : ''}<br><button class="lnk" id="sair" style="padding:6px 0 0">Sair</button></div></aside>
     <main id="main"></main></div><nav class="mob">${nav.map(([k, t]) => `<a href="#${k}" data-r="${k}" class="${ROTA === k ? 'on' : ''}">${t.split(' ')[0]}${k === 'responder' && n ? ' (' + n + ')' : ''}</a>`).join('')}</nav>`;
   $$('[data-r]').forEach(a => a.onclick = e => { e.preventDefault(); ROTA = a.dataset.r; location.hash = ROTA; render(); window.scrollTo(0, 0); });
-  $('#sair').onclick = sair;
+  $('#sair').onclick = sair; if ($('#pcOn')) $('#pcOn').onclick = ligarPC;
   ({ responder: telaResponder, projetos: telaProjetos, registro: telaRegistro, clientes: telaClientes, financeiro: telaFinanceiro, comunicados: telaComunicados, config: telaConfig }[ROTA] || telaResponder)();
 }
 const cab = (tag, titulo, dir) => `<div class="cab"><div><span class="tag">${tag}</span><h1>${titulo}</h1></div><div class="row">${dir || ''}</div></div>`;
@@ -556,7 +582,8 @@ function telaConfig() {
       <div class="row" style="justify-content:space-between;padding:8px 0"><span>Comece por aqui (primeiro contato)</span><button class="btn gh pq" data-cp="${site}">Copiar</button></div>
       ${ATD.SERVICOS.map(s => `<div class="row" style="justify-content:space-between;padding:8px 0;border-top:1px solid var(--ln)"><span>Orçamento · ${h(s.nome)}</span><button class="btn gh pq" data-cp="${site}?s=${s.id}#orcamento">Copiar</button></div>`).join('')}
       <p style="color:var(--mu);font-size:12px">Dica: salve estes links como respostas rápidas no WhatsApp Business (ex.: /orcamento, /site, /capa).</p></div>
-    <div class="box"><h3>Avisos insistentes no Telegram (grátis)</h3>
+    <div class="box"><h3>Avisos no PC</h3><p style="color:var(--mu);margin-top:0">Com o painel aberto (pode ficar minimizado), o Windows mostra cada novidade e repete enquanto houver algo sem resposta. ${PC.ligado() ? '<b>Ligado.</b>' : '<button class="btn" id="pcOn2">Ligar avisos no PC</button>'}</p></div>
+    <div class="box"><h3>Também no celular, pelo Telegram (opcional)</h3>
       <ol style="color:var(--mu);padding-left:18px;margin-top:0"><li>No Telegram, fale com <b>@BotFather</b>, envie <b>/newbot</b> e copie o token.</li><li>Cole o token abaixo e salve.</li><li>Abra o seu robô, envie "oi" e clique em Testar.</li></ol>
       <label class="f">Token do robô<input class="campo" id="tgTk" placeholder="${cf.telegram ? 'configurado (cole para trocar)' : '123456:ABC…'}"></label>
       <div class="g2" style="margin-top:10px"><label class="f">Repetir a cada (min)<input class="campo" id="tgInt" value="${h(cf.intervalo)}"></label><label class="f">Silêncio (ex.: 21-7)<input class="campo" id="tgSil" value="${h(cf.silencio)}"></label></div>
@@ -568,6 +595,7 @@ function telaConfig() {
   $$('[data-cp]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.cp); toast('Link copiado.'); });
   const salvar = async v => { await api('config', { valores: v }); toast('Salvo.'); await carregar(); };
   $('#tgSalvar').onclick = () => { const v = { INTERVALO_MIN: $('#tgInt').value, SILENCIO: $('#tgSil').value }; if ($('#tgTk').value.trim()) v.TELEGRAM_TOKEN = $('#tgTk').value.trim(); salvar(v); };
+  if ($('#pcOn2')) $('#pcOn2').onclick = ligarPC;
   $('#tgTeste').onclick = async () => { try { await api('telegramTeste'); toast('Mensagem de teste enviada ao Telegram.'); await carregar(); } catch (e) { toast(e.message); } };
   $('#pxSalvar').onclick = () => salvar({ PIX_CHAVE: $('#pxCh').value.trim() });
   $('#arqSalvar').onclick = () => { const v = { PRAZO_DIAS: $('#prz').value }; if ($('#proc').value.trim()) v.PROC_TEMPLATE_ID = $('#proc').value.trim(); salvar(v); };
