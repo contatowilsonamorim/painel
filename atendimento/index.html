@@ -448,10 +448,35 @@ function tabMais(p, el) {
 }
 
 /* ---------- Novo atendimento ---------- */
-/* ---------- Preencher com IA: cole um print ou texto ---------- */
+/* ---------- Preencher automático: texto do WhatsApp + CNPJ (BrasilAPI) + IA opcional ---------- */
 const BASE_CLI = [{ id: 'nome', t: 'Nome da pessoa de contato' }, { id: 'empresa', t: 'Nome da empresa (fantasia)' }, { id: 'whatsapp', t: 'Celular / WhatsApp' }, { id: 'email', t: 'E-mail' }];
 const camposCadastro = () => BASE_CLI.concat(ATD.DADOS_OS, ATD.servico('registro').titular).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
-const iaZona = () => `<div class="ia" tabindex="0" title="Clique aqui e cole (Ctrl+V)"><div class="ic">IA</div><div><b>Preencher com IA</b><span>Clique aqui e cole um print ou um texto (Ctrl+V), arraste uma imagem ou <label class="lnk" style="padding:0;font-size:12.5px">escolha um arquivo<input type="file" accept="image/*" hidden></label>. Confira antes de salvar.</span></div></div>`;
+const iaZona = () => `<div class="ia" tabindex="0" title="Clique aqui e cole (Ctrl+V)"><div class="ic">⚡</div><div><b>Preencher automático</b><span>Clique aqui e cole (Ctrl+V) a mensagem que o cliente mandou no WhatsApp. Com o CNPJ, busco razão social, endereço e sócio na Receita. Confira antes de salvar.</span>${D && D.config && D.config.ia ? '<input type="file" accept="image/*" hidden>' : ''}</div></div>`;
+const tituloNome = t => String(t || '').toLowerCase().replace(/(^|[\s\/-])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase()).replace(/\b(Ltda|Me|Epp|Eireli|S\/a|Sa)\b/gi, w => w.toUpperCase() === 'LTDA' ? 'Ltda' : w.toUpperCase());
+async function lerTexto(t) {
+  const r = {}, so = x => String(x).replace(/\D/g, '');
+  const cnpj = t.match(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/), sem = cnpj ? t.replace(cnpj[0], ' ') : t;
+  const cpf = sem.match(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/), mail = t.match(/[\w.+-]+@[\w-]+\.[\w.]+/), cep = sem.match(/\b\d{5}-?\d{3}\b/);
+  const tel = sem.replace(cpf ? cpf[0] : '#', ' ').match(/(?:\+?55\s?)?\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/);
+  if (cpf) { const c = so(cpf[0]); r.cpf = r.cpf_resp = c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
+  if (mail) r.email = mail[0].toLowerCase();
+  if (tel) { const n = so(tel[0]).replace(/^55(?=\d{10,11}$)/, ''); r.telefone = r.whatsapp = n.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3'); }
+  if (cep) r.cep = so(cep[0]).replace(/(\d{5})(\d{3})/, '$1-$2');
+  const rg = t.match(/\bRG\b[\s.:nº°-]*([\dxX.\-\/ ]{5,}[\dxX])/i); if (rg) r.rg = rg[1].trim();
+  if (cnpj) {
+    const n = so(cnpj[0]); r.cnpj = r.doc = n.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
+    try { const j = await (await fetch('https://brasilapi.com.br/api/cnpj/v1/' + n)).json();
+      if (j.razao_social) { r.razao = tituloNome(j.razao_social); r.empresa = tituloNome(j.nome_fantasia || j.razao_social);
+        r.endereco = [tituloNome([j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' ')) + ', ' + j.numero + (j.complemento ? ', ' + tituloNome(j.complemento) : ''), tituloNome(j.bairro), tituloNome(j.municipio) + '/' + j.uf, String(j.cep || '').replace(/(\d{5})(\d{3})/, '$1-$2')].filter(Boolean).join(', ');
+        if (!r.cep && j.cep) r.cep = String(j.cep).replace(/(\d{5})(\d{3})/, '$1-$2');
+        if (!r.email && j.email) r.email = String(j.email).toLowerCase();
+        if (!r.telefone && j.ddd_telefone_1) r.telefone = String(j.ddd_telefone_1).replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3');
+        const s1 = (j.qsa || [])[0]; if (s1 && s1.nome_socio) r.proprietario = r.responsavel = r.nome = tituloNome(s1.nome_socio); } } catch (e) {}
+  } else if (cep) {
+    try { const j = await (await fetch('https://viacep.com.br/ws/' + so(cep[0]) + '/json/')).json(); if (!j.erro) r.endereco = j.logradouro + ', ' + j.bairro + ', ' + j.localidade + '/' + j.uf + ', ' + r.cep; } catch (e) {}
+  }
+  return r;
+}
 function imgBase64(file) {
   return new Promise((ok, erro) => { const u = URL.createObjectURL(file), im = new Image();
     im.onload = () => { const k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
@@ -461,15 +486,18 @@ function imgBase64(file) {
 function ligarIA(raiz, campos, preencher) {
   const z = $('.ia', raiz); if (!z) return;
   const ler = async (o) => { z.classList.add('lendo'); $('b', z).textContent = 'Lendo…';
-    try { const r = await api('ler', Object.assign({ campos }, o)); const n = Object.keys(r).length; if (!n) toast('Não encontrei dados de cadastro nesse conteúdo.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
-    catch (e) { toast(e.message); } finally { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher com IA'; } };
+    try { let r = o.texto ? await lerTexto(o.texto) : {};
+      if (D.config.ia) { try { const ia = await api('ler', Object.assign({ campos }, o)); Object.keys(ia).forEach(k => { if (!r[k]) r[k] = ia[k]; }); } catch (e) { if (!o.texto) throw e; } }
+      else if (!o.texto) throw new Error('Cole o texto da mensagem (Ctrl+V).');
+      const ok = {}; campos.forEach(q => { if (r[q.id]) ok[q.id] = r[q.id]; }); r = ok; const n = Object.keys(r).length; if (!n) toast('Não encontrei dados de cadastro nesse conteúdo.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
+    catch (e) { toast(e.message); } finally { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher automático'; } };
   const arquivo = async f => { if (!f || !/^image\//.test(f.type)) return toast('Use uma imagem (print ou foto).'); try { await ler({ imagem: await imgBase64(f), mime: 'image/jpeg' }); } catch (e) { toast(e.message); } };
   raiz.addEventListener('paste', e => { const it = [...(e.clipboardData || {}).items || []].find(i => i.type.startsWith('image/'));
     if (it) { e.preventDefault(); arquivo(it.getAsFile()); return; }
-    if (e.target === z || z.contains(e.target)) { const t = e.clipboardData.getData('text'); if (t && t.trim()) { e.preventDefault(); ler({ texto: t }); } } });
+    if (e.target === z || z.contains(e.target) || !/INPUT|TEXTAREA/.test(e.target.tagName)) { const t = e.clipboardData.getData('text'); if (t && t.trim()) { e.preventDefault(); ler({ texto: t }); } } });
   z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('on'); }); z.addEventListener('dragleave', () => z.classList.remove('on'));
   z.addEventListener('drop', e => { e.preventDefault(); z.classList.remove('on'); arquivo(e.dataTransfer.files[0]); });
-  $('input[type=file]', z).onchange = e => arquivo(e.target.files[0]);
+  const fi = $('input[type=file]', z); if (fi) fi.onchange = e => arquivo(e.target.files[0]);
 }
 const marcar = el => { if (el) { el.classList.add('lido'); setTimeout(() => el.classList.remove('lido'), 6000); } };
 
@@ -629,8 +657,8 @@ function telaConfig() {
       <label class="f">Token do robô<input class="campo" id="tgTk" placeholder="${cf.telegram ? 'configurado (cole para trocar)' : '123456:ABC…'}"></label>
       <div class="g2" style="margin-top:10px"><label class="f">Repetir a cada (min)<input class="campo" id="tgInt" value="${h(cf.intervalo)}"></label><label class="f">Silêncio (ex.: 21-7)<input class="campo" id="tgSil" value="${h(cf.silencio)}"></label></div>
       <div class="row" style="margin-top:12px"><button class="btn gh" id="tgSalvar">Salvar</button><button class="btn" id="tgTeste">Testar</button></div></div>
-    <div class="box"><h3>Preencher com IA ${cf.ia ? '<span class="st" style="color:var(--gr)">ligado</span>' : ''}</h3>
-      <p style="color:var(--mu);margin-top:0">Cole um print (cartão CNPJ, RG, conversa) no cadastro e a IA preenche. Usa o Gemini do Google, no plano grátis.</p>
+    <div class="box"><h3>Ler prints com IA (opcional) ${cf.ia ? '<span class="st" style="color:var(--gr)">ligado</span>' : ''}</h3>
+      <p style="color:var(--mu);margin-top:0">O preenchimento por texto e CNPJ já funciona sem nada. Só ligue isto se um dia quiser colar prints. Usa o Gemini do Google, no plano grátis.</p>
       <ol style="color:var(--mu);padding-left:18px"><li>Abra <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> com a sua conta Google.</li><li>Clique em <b>Create API key</b> e copie a chave.</li><li>Cole abaixo e salve.</li></ol>
       <label class="f">Chave da IA<input class="campo" id="iaK" placeholder="${cf.ia ? 'configurada (cole para trocar)' : 'AIza…'}"></label><button class="btn gh" style="margin-top:10px" id="iaSalvar">Salvar</button></div>
     <div class="box"><h3>PIX</h3><label class="f">Chave PIX<input class="campo" id="pxCh" value="${h(cf.pix)}"></label><p style="color:var(--mu);font-size:12px">O QR Code é gerado com o valor exato de cada parcela, sem taxa.</p><button class="btn gh" id="pxSalvar">Salvar</button></div>
