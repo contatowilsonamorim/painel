@@ -399,7 +399,7 @@ function tabDados(p, el) {
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
 }
 
-const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração para assinar'], ['outros', 'Outros']];
+const CATS = [['proposta', 'Proposta (PDF)'], ['entrega', 'Arquivo final (entrega)'], ['gru', 'GRU do INPI'], ['parecer', 'Parecer de viabilidade'], ['certificado', 'Certificado de registro'], ['procuracao_modelo', 'Procuração'], ['outros', 'Outros']];
 function tabArquivos(p, el) {
   const arq = D.arquivos.filter(x => x.projetoId === p.id).sort((a, b) => new Date(b.quando) - new Date(a.quando));
   const cats = D.papel === 'advogada' ? CATS.filter(c => ['gru', 'parecer', 'certificado', 'procuracao_modelo', 'outros'].includes(c[0])) : CATS;
@@ -425,8 +425,8 @@ function tabRegistro(p, el) {
     <label class="f">Recado que aparece para o cliente<textarea class="campo" data-r="notasCliente">${h(r.notasCliente || '')}</textarea></label><div style="height:8px"></div>
     <label class="f">Notas internas (só você e a advogada)<textarea class="campo" data-r="notas">${h(r.notas || '')}</textarea></label>
     <button class="btn" style="margin-top:12px" id="rSalvar">Salvar</button></div>
-    <div class="box"><h3>Documentos</h3>${linhaDoc('Parecer de viabilidade', 'parecer')}${linhaDoc('GRU do INPI', 'gru')}${linhaDoc('Procuração para assinar', 'procuracao_modelo', D.papel === 'admin' ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
-      <div class="row" style="justify-content:space-between;padding:10px 0;border-bottom:1px solid var(--ln)"><span>Procuração assinada</span>${r.procuracaoAssinada ? `<a href="${h(r.procuracaoAssinada)}" target="_blank" rel="noopener">abrir</a>` : '<span class="st">aguardando cliente</span>'}</div>
+    <div class="box"><h3>Documentos</h3>${linhaDoc('Parecer de viabilidade', 'parecer')}${linhaDoc('GRU do INPI', 'gru')}${linhaDoc('Procuração', 'procuracao_modelo', D.papel === 'admin' ? '<button class="btn pq" id="gerProc">Gerar com os dados</button>' : '')}
+      ${doc('procuracao_modelo').length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:10px 0;border-bottom:1px solid var(--ln)"><a class="btn pq" target="_blank" rel="noopener" href="${zapLink(p, 'procuracao', 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Segue a procuração para o registro da sua marca, já com os seus dados. É só assinar e me devolver por aqui:\n' + doc('procuracao_modelo').slice(-1)[0].url)}">Enviar ao cliente no WhatsApp</a>${D.papel === 'admin' ? '<button class="btn gh pq" id="gerProc">Gerar de novo</button>' : ''}</div>` : ''}
       ${linhaDoc('Certificado', 'certificado')}
       <h3 style="margin-top:16px">Titular</h3>${kv(ATD.servico('registro').titular.map(q => [q.t, (c.dados || {})[q.id]]))}
       <p style="color:var(--mu);font-size:12px">Para anexar parecer, GRU ou certificado, use a aba Arquivos.</p></div></div>`;
@@ -589,8 +589,7 @@ function telaConfig() {
       <div class="g2" style="margin-top:10px"><label class="f">Repetir a cada (min)<input class="campo" id="tgInt" value="${h(cf.intervalo)}"></label><label class="f">Silêncio (ex.: 21-7)<input class="campo" id="tgSil" value="${h(cf.silencio)}"></label></div>
       <div class="row" style="margin-top:12px"><button class="btn gh" id="tgSalvar">Salvar</button><button class="btn" id="tgTeste">Testar</button></div></div>
     <div class="box"><h3>PIX</h3><label class="f">Chave PIX<input class="campo" id="pxCh" value="${h(cf.pix)}"></label><p style="color:var(--mu);font-size:12px">O QR Code é gerado com o valor exato de cada parcela, sem taxa.</p><button class="btn gh" id="pxSalvar">Salvar</button></div>
-    <div class="box"><h3>Arquivos e procuração</h3><label class="f">Prazo de download (dias)<input class="campo" id="prz" value="${h(cf.prazo)}"></label><div style="height:10px"></div>
-      <label class="f">ID do modelo de procuração (Google Doc)<input class="campo" id="proc" placeholder="Cole o ID do documento modelo da advogada"></label>
+    <div class="box"><h3>Arquivos</h3><label class="f">Prazo de download (dias)<input class="campo" id="prz" value="${h(cf.prazo)}"></label><div style="height:10px"></div>
       <p style="color:var(--mu);font-size:12px">No modelo, use os marcadores {{RAZAO}} {{DOC}} {{ENDERECO}} {{PROPRIETARIO}} {{CPF}} {{ESTADO_CIVIL}} {{EMAIL}} {{TELEFONE}} {{MARCA}} {{CIDADE_DATA}}.</p><button class="btn gh" id="arqSalvar">Salvar</button></div></div>`;
   $$('[data-cp]').forEach(b => b.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(b.dataset.cp); toast('Link copiado.'); });
   const salvar = async v => { await api('config', { valores: v }); toast('Salvo.'); await carregar(); };
@@ -598,7 +597,7 @@ function telaConfig() {
   if ($('#pcOn2')) $('#pcOn2').onclick = ligarPC;
   $('#tgTeste').onclick = async () => { try { await api('telegramTeste'); toast('Mensagem de teste enviada ao Telegram.'); await carregar(); } catch (e) { toast(e.message); } };
   $('#pxSalvar').onclick = () => salvar({ PIX_CHAVE: $('#pxCh').value.trim() });
-  $('#arqSalvar').onclick = () => { const v = { PRAZO_DIAS: $('#prz').value }; if ($('#proc').value.trim()) v.PROC_TEMPLATE_ID = $('#proc').value.trim(); salvar(v); };
+  $('#arqSalvar').onclick = () => { const v = { PRAZO_DIAS: $('#prz').value }; salvar(v); };
 }
 
 /* ---------- Início ---------- */
