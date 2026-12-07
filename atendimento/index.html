@@ -451,7 +451,7 @@ function tabMais(p, el) {
 /* ---------- Preencher automático: texto do WhatsApp + CNPJ (BrasilAPI) + IA opcional ---------- */
 const BASE_CLI = [{ id: 'nome', t: 'Nome da pessoa de contato' }, { id: 'empresa', t: 'Nome da empresa (fantasia)' }, { id: 'whatsapp', t: 'Celular / WhatsApp' }, { id: 'email', t: 'E-mail' }];
 const camposCadastro = () => BASE_CLI.concat(ATD.DADOS_OS, ATD.servico('registro').titular).filter((q, k, a) => a.findIndex(x => x.id === q.id) === k);
-const iaZona = () => `<div class="ia"><div class="ic">⚡</div><div style="flex:1"><b>Preencher automático</b><span>Cole aqui a mensagem que o cliente mandou no WhatsApp. Com o CNPJ, busco razão social, endereço e sócio na Receita. Confira antes de salvar.</span>
+const iaZona = () => `<div class="ia"><div class="ic">⚡</div><div style="flex:1"><b>Preencher automático</b><span>Cole aqui a mensagem ou o print que o cliente mandou no WhatsApp. Com o CNPJ, busco razão social, endereço e sócio na Receita. Confira antes de salvar.</span>
   <textarea class="campo iaT" rows="2" placeholder="Clique aqui e cole (Ctrl+V)" style="margin-top:8px;width:100%;resize:vertical"></textarea>${D && D.config && D.config.ia ? '<input type="file" accept="image/*" hidden>' : ''}</div></div>`;
 const tituloNome = t => String(t || '').toLowerCase().replace(/(^|[\s\/-])([a-zà-ú])/g, (m, a, b) => a + b.toUpperCase()).replace(/\b(Da|De|Do|Das|Dos|E)\b/g, w => w.toLowerCase()).replace(/\b(Ltda|Me|Epp|Eireli|S\/a|Sa)\b/gi, w => w.toUpperCase() === 'LTDA' ? 'Ltda' : w.toUpperCase());
 async function lerTexto(t) {
@@ -482,6 +482,13 @@ async function lerTexto(t) {
   }
   return r;
 }
+/* Leitura de imagem no próprio navegador (Tesseract, grátis, nada sai do seu PC) */
+let _tess;
+function ocr(file) {
+  if (!_tess) _tess = new Promise((ok, erro) => { const sc = document.createElement('script'); sc.src = 'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+    sc.onload = () => Tesseract.createWorker('por').then(ok, erro); sc.onerror = () => erro(new Error('Não consegui carregar o leitor de imagem.')); document.head.appendChild(sc); });
+  return _tess.then(w => w.recognize(file)).then(r => r.data.text || '');
+}
 function imgBase64(file) {
   return new Promise((ok, erro) => { const u = URL.createObjectURL(file), im = new Image();
     im.onload = () => { const k = Math.min(1, 1800 / Math.max(im.width, im.height)), cv = document.createElement('canvas'); cv.width = Math.round(im.width * k); cv.height = Math.round(im.height * k);
@@ -496,8 +503,13 @@ function ligarIA(raiz, campos, preencher) {
       else if (!o.texto) throw new Error('Cole o texto da mensagem (Ctrl+V).');
       const ok = {}; campos.forEach(q => { if (r[q.id]) ok[q.id] = r[q.id]; }); r = ok; const n = Object.keys(r).length; if (!n) toast('Não encontrei dados de cadastro nesse conteúdo.'); else { preencher(r); toast(n + (n === 1 ? ' campo preenchido' : ' campos preenchidos') + '. Confira e salve.'); } }
     catch (e) { toast(e.message); } finally { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher automático'; } };
-  const arquivo = async f => { if (!f || !/^image\//.test(f.type)) return toast('Use uma imagem (print ou foto).'); try { await ler({ imagem: await imgBase64(f), mime: 'image/jpeg' }); } catch (e) { toast(e.message); } };
+  const arquivo = async f => { if (!f || !/^image\//.test(f.type)) return toast('Use uma imagem (print ou foto).');
+    try { if (D.config.ia) return await ler({ imagem: await imgBase64(f), mime: 'image/jpeg' });
+      z.classList.add('lendo'); $('b', z).textContent = 'Lendo a imagem… (a primeira vez demora um pouco)';
+      const t = await ocr(f); z.classList.remove('lendo'); if (!t.trim()) return toast('Não consegui ler essa imagem. Tente um print mais nítido.'); await ler({ texto: t });
+    } catch (e) { z.classList.remove('lendo'); $('b', z).textContent = 'Preencher automático'; toast(e.message); } };
   const ta = $('.iaT', z); let tm;
+  raiz.addEventListener('paste', e => { if (e.target === ta) return; const it = [...((e.clipboardData || {}).items || [])].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); arquivo(it.getAsFile()); } });
   ta.addEventListener('paste', e => { const it = [...((e.clipboardData || {}).items || [])].find(i => i.type.startsWith('image/')); if (it) { e.preventDefault(); arquivo(it.getAsFile()); } });
   ta.addEventListener('input', () => { clearTimeout(tm); tm = setTimeout(() => { const t = ta.value.trim(); if (t.length >= 5) ler({ texto: t }); }, 500); });
   z.addEventListener('dragover', e => { e.preventDefault(); z.classList.add('on'); }); z.addEventListener('dragleave', () => z.classList.remove('on'));
