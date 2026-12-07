@@ -169,11 +169,11 @@ const tit = t => `<h2 style="margin:0;font-size:22px;text-transform:none;letter-
 
 async function telaPauta() {
   casca('Pauta', espera(), 1);
-  try { PAU = await api('pauta'); } catch (e) { return casca('Pauta', `<p>${h(e.message)}</p>`, 1); }
+  try { PAU = await api('pauta'); } catch (e) { if (CHAVE) casca('Pauta', `<p>${h(e.message)}</p>`, 1); return; }
   desenhaPauta(); sazonal();
 }
 async function pautaAcao(acao, d, ok) {
-  try { PAU = await api(acao, d); desenhaPauta(); if (ok) toast(ok); } catch (e) { toast(e.message); desenhaPauta(); }
+  try { PAU = await api(acao, d); desenhaPauta(); if (ok) toast(ok); } catch (e) { if (!CHAVE) return; toast(e.message); desenhaPauta(); }
 }
 function desenhaPauta() {
   const hj = PAU.hoje, am = somaDia(hj, 1), sem = somaDia(hj, 7);
