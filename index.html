@@ -446,31 +446,42 @@ function mostrarEbook() {
 }
 
 /* ------------------------------ Pedidos ------------------------------ */
-let PED = [];
+let PED = [], HIST = null, VISTA = 'prod', BUSCA = '';
 async function telaPedidos() {
   casca('Pedidos', espera(), 1);
   try { PED = await api('pedidos'); if (!INI) INI = await api('inicio'); } catch (e) { return casca('Pedidos', `<p>${h(e.message)}</p>`, 1); }
   desenhaPedidos();
 }
 const br = s => /^\d{4}-\d{2}-\d{2}/.test(s || '') ? s.slice(8, 10) + '/' + s.slice(5, 7) + '/' + s.slice(0, 4) : (s || 'sem data');
+const OK_ST = ['Aprovado', 'Concluído', 'Entregue'];
+async function carregaHist() { const r = await api('historico'); const nomes = {}; (r.clientes || []).forEach(c => nomes[c.id] = c.nome);
+  HIST = (r.pedidos || []).filter(p => OK_ST.includes(p.status)).map(p => Object.assign(p, { cliente: nomes[p.clienteId] || '' }))
+    .sort((x, y) => String(y.atualizadoEm || y.criadoEm || '').localeCompare(String(x.atualizadoEm || x.criadoEm || ''))); }
 function desenhaPedidos() {
-  const lista = PED.filter(p => !FILTRO || p.clienteId === FILTRO);
-  casca('Pedidos', `<div class="row sp"><h1>Em produção <span class="muted" style="font-size:16px;font-weight:500">(${lista.length})</span></h1></div>
-    <div class="chips"><button class="chip ${FILTRO ? '' : 'on'}" data-f="">Todos</button>${INI.clientes.map(c => `<button class="chip ${FILTRO === c.id ? 'on' : ''}" data-f="${h(c.id)}">${h(c.nome)}</button>`).join('')}</div>
-    <div class="grid">${lista.length ? lista.map(p => `<div class="card ped"><div class="i">
+  const conc = VISTA === 'conc', base = conc ? (HIST || []) : PED, q = BUSCA.toLowerCase();
+  const lista = base.filter(p => (!FILTRO || p.clienteId === FILTRO) && (!q || [p.titulo, p.servico, p.solicitante, p.cliente, p.id].join(' ').toLowerCase().includes(q)));
+  const links = p => `<span class="row" style="gap:16px;font-size:13px;font-weight:600">${p.trello ? `<a href="${h(p.trello)}" target="_blank" rel="noopener">Card no Trello ↗</a>` : ''}${p.pasta ? `<a href="${h(p.pasta)}" target="_blank" rel="noopener">Briefing e arquivos ↗</a>` : ''}</span>`;
+  casca('Pedidos', `<div class="row sp" style="flex-wrap:wrap;gap:12px"><h1>${conc ? 'Concluídos' : 'Em produção'} <span class="muted" style="font-size:16px;font-weight:500">(${lista.length})</span></h1>
+      <div class="chips" style="margin:0"><button class="chip ${conc ? '' : 'on'}" data-v="prod">Em produção</button><button class="chip ${conc ? 'on' : ''}" data-v="conc">Concluídos</button></div></div>
+    <div class="row" style="gap:12px;flex-wrap:wrap;align-items:center"><div class="chips" style="flex:1"><button class="chip ${FILTRO ? '' : 'on'}" data-f="">Todos</button>${INI.clientes.map(c => `<button class="chip ${FILTRO === c.id ? 'on' : ''}" data-f="${h(c.id)}">${h(c.nome)}</button>`).join('')}</div>
+      ${conc ? `<input type="search" id="bq" placeholder="Buscar pedido, peça, solicitante…" value="${h(BUSCA)}" style="max-width:300px">` : ''}</div>
+    <div class="grid">${conc && !HIST ? espera() : lista.length ? lista.map(p => `<div class="card ped"><div class="i">
         <span class="muted">${h(p.cliente)} · ${h(p.servico)} · ${h(p.id)}</span><b>${h(p.titulo)}</b>
-        <span class="muted">Solicitante: ${h(p.solicitante)} · Prazo: ${h(br(p.prazo))} · <span class="tag">${h(p.status)}</span></span>
-        <span class="row" style="gap:16px;font-size:13px;font-weight:600">${p.trello ? `<a href="${h(p.trello)}" target="_blank" rel="noopener">Card no Trello ↗</a>` : ''}${p.pasta ? `<a href="${h(p.pasta)}" target="_blank" rel="noopener">Briefing e arquivos ↗</a>` : ''}</span></div>
-      <div class="row"><button class="btn" data-ap="${h(p.id)}">APROVADO</button><button class="btn g" data-ex="${h(p.id)}">EXCLUIR</button></div></div>`).join('') : '<p class="muted">Nenhum pedido em produção.</p>'}</div>`, 1);
+        <span class="muted">Solicitante: ${h(p.solicitante)} · ${conc ? 'Concluído em ' + h(br(String(p.atualizadoEm || '').slice(0, 10))) : 'Prazo: ' + h(br(p.prazo))} · <span class="tag">${h(conc ? 'Concluído' : p.status)}</span></span>
+        ${links(p)}</div>
+      <div class="row">${conc ? `<button class="btn g" data-re="${h(p.id)}">REABRIR</button>` : `<button class="btn" data-ap="${h(p.id)}">APROVADO</button><button class="btn g" data-ex="${h(p.id)}">EXCLUIR</button>`}</div></div>`).join('') : `<p class="muted">${conc ? 'Nenhum pedido concluído encontrado.' : 'Nenhum pedido em produção.'}</p>`}</div>`, 1);
   document.querySelectorAll('[data-f]').forEach(b => b.onclick = () => { FILTRO = b.dataset.f; desenhaPedidos(); });
+  document.querySelectorAll('[data-v]').forEach(b => b.onclick = async () => { VISTA = b.dataset.v; desenhaPedidos(); if (VISTA === 'conc') { try { await carregaHist(); } catch (e) { toast(e.message); } desenhaPedidos(); } });
+  const bq = document.getElementById('bq'); if (bq) { bq.oninput = () => { BUSCA = bq.value; clearTimeout(bq.t); bq.t = setTimeout(() => { desenhaPedidos(); const n = document.getElementById('bq'); n.focus(); n.setSelectionRange(n.value.length, n.value.length); }, 250); }; }
   const agir = (sel, acao, conf, ok) => document.querySelectorAll(sel).forEach(b => b.onclick = async () => {
-    const id = b.dataset.ap || b.dataset.ex, p = PED.find(x => x.id === id);
+    const id = b.dataset.ap || b.dataset.ex || b.dataset.re, p = (conc ? HIST : PED).find(x => x.id === id);
     if (b.dataset.c !== '1') { b.dataset.c = '1'; const t = b.textContent; b.textContent = conf; setTimeout(() => { b.dataset.c = ''; b.textContent = t; }, 3500); return; }
     b.disabled = true;
-    try { PED = await api(acao, { id }); toast(ok + ': ' + p.titulo); desenhaPedidos(); } catch (e) { toast(e.message); b.disabled = false; }
+    try { PED = await api(acao, { id }); HIST = null; toast(ok + ': ' + p.titulo); if (conc) await carregaHist(); desenhaPedidos(); } catch (e) { toast(e.message); b.disabled = false; }
   });
-  agir('[data-ap]', 'aprovar', 'Confirmar?', 'Aprovado e arquivado');
+  agir('[data-ap]', 'aprovar', 'Confirmar?', 'Concluído (está em Concluídos)');
   agir('[data-ex]', 'excluir', 'Excluir mesmo?', 'Excluído');
+  agir('[data-re]', 'reabrir', 'Reabrir?', 'Reaberto, voltou para Em produção');
 }
 
 /* -------------------------- Dados dos clientes -------------------------- */
