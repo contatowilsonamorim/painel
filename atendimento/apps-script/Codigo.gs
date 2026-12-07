@@ -422,22 +422,22 @@ function marcarVistosTipo(projetoId, tipo) {
 }
 
 /* ===================== Procuração (modelo da advogada) ===================== */
-/* Crie um Google Doc com os marcadores {{RAZAO}} {{DOC}} {{ENDERECO}} {{PROPRIETARIO}} {{CPF}} {{ESTADO_CIVIL}}
-   {{EMAIL}} {{TELEFONE}} {{MARCA}} {{CIDADE_DATA}} e informe o ID dele em Configurações (PROC_TEMPLATE_ID). */
 function gerarProcuracao(p) {
-  var id = cfg('PROC_TEMPLATE_ID', '15YIr7UDOl5Dl2_RF6Z_YEvqhwjp88d2NziCvQXGS0Eo'); if (!id) throw new Error('Configure o modelo de procuração (ID do Google Doc) em Configurações.');
   var c = achar('clientes', p.clienteId), t = json(c.dados, {}), reg = json(p.registro, {});
   var resp = null; ler('respostas').forEach(function (x) { if (x.projetoId === p.id && x.servico === 'registro') resp = json(x.dados, {}); });
-  var copia = DriveApp.getFileById(id).makeCopy('Procuração — ' + (t.razao || c.empresa || c.nome), pasta(p, 'Registro'));
-  var doc = DocumentApp.openById(copia.getId()), corpo = doc.getBody();
-  var mapa = { RAZAO: t.razao, DOC: t.cnpj || t.doc, ENDERECO: t.endereco, PROPRIETARIO: t.proprietario || t.responsavel, CPF: t.cpf || t.cpf_resp,
-    ESTADO_CIVIL: t.estado_civil, EMAIL: t.email || c.email, TELEFONE: t.telefone || c.whatsapp, MARCA: (resp && resp.marca) || reg.marca || '',
-    CIDADE_DATA: 'Lagoa Santa, ' + Utilities.formatDate(agora(), 'America/Sao_Paulo', "dd 'de' MMMM 'de' yyyy") };
-  Object.keys(mapa).forEach(function (k) { corpo.replaceText('\\{\\{' + k + '\\}\\}', String(mapa[k] || '______________')); });
-  doc.saveAndClose();
-  var pdf = pasta(p, 'Registro').createFile(copia.getAs('application/pdf')).setName('Procuração — ' + (t.razao || c.nome) + '.pdf');
+  function v(x) { x = String(x || '').trim(); return x ? x.replace(/&/g, '&amp;').replace(/</g, '&lt;') : '______________________'; }
+  var marca = (resp && resp.marca) || t.marca || reg.marca || '';
+  var data = 'Lagoa Santa, ' + Utilities.formatDate(agora(), 'America/Sao_Paulo', "dd 'de' MMMM 'de' yyyy").replace(/January|February|March|April|May|June|July|August|September|October|November|December/, function (m) { return {January:'janeiro',February:'fevereiro',March:'março',April:'abril',May:'maio',June:'junho',July:'julho',August:'agosto',September:'setembro',October:'outubro',November:'novembro',December:'dezembro'}[m]; });
+  var html = '<html><head><meta charset="utf-8"><style>@page{size:A4;margin:28mm 24mm}body{font-family:Arial,Helvetica,sans-serif;font-size:11.5pt;line-height:1.6;color:#111}h1{font-size:13pt;text-align:center;margin:0 0 26px;letter-spacing:.5px}p{text-align:justify;margin:0 0 16px}.topo{font-size:9pt;letter-spacing:2px;text-align:center;color:#555;margin-bottom:22px}.ass{margin-top:70px;text-align:center}.linha{border-top:1px solid #111;width:300px;margin:0 auto 6px}</style></head><body>' +
+    '<div class="topo">ESCRITÓRIO DE ADVOCACIA</div><h1>PROCURAÇÃO PARA O REGISTRO DE MARCA</h1>' +
+    '<p><b>OUTORGANTE –</b> ' + v(t.razao || c.empresa) + ', inscrita no CPF/CNPJ sob o nº ' + v(t.cnpj || t.doc) + ', com endereço em ' + v(t.endereco) + ', neste ato representada por ' + v(t.proprietario || t.responsavel || c.nome) + ', ' + v(t.estado_civil) + ', inscrito(a) no CPF sob o nº ' + v(t.cpf || t.cpf_resp) + ', e-mail ' + v(t.email || c.email) + ', telefone ' + v(t.telefone || c.whatsapp) + '.</p>' +
+    '<p><b>OUTORGADA:</b> EDVÂNIA PRAÇA FERREIRA LOPES, Brasileira, Advogada, Inscrita na OAB/RJ sob o Nº 144036, Com Escritório na Rua: Carlos Dias Ribeiro, Nº 450, Bairro Várzea, CEP: 33.233-070, Lagoa Santa/MG - Onde receberão as Intimações, Notificações e outros expedientes Judiciais ou extrajudiciais.</p>' +
+    '<p><b>PODERES:</b> REPRESENTAR A OUTORGANTE <b>NO PEDIDO DE REGISTRO DA MARCA - ' + v(marca) + '</b> no INPI e defender seus interesses perante A AUTARQUIA, inclusive no cumprimento de exigências. Podendo propor ações que julgar necessárias, apresentar defesas e recursos, impetrar medidas preventivas ou assecuratórias, podendo substabelecer com ou sem reservas de iguais poderes e, ainda, usar de todos os meios admitidos em direito, para o bom e fiel cumprimento do presente mandato.</p>' +
+    '<p>' + data + '</p><div class="ass"><div class="linha"></div>' + v(t.proprietario || t.responsavel || c.nome) + '<br><b>OUTORGANTE</b></div></body></html>';
+  var nome = 'Procuração — ' + String(t.razao || c.empresa || c.nome) + '.pdf';
+  var pdf = pasta(p, 'Registro').createFile(Utilities.newBlob(html, 'text/html', 'p.html').getAs('application/pdf')).setName(nome);
   compartilhar(pdf.getId());
-  return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'procuracao_modelo', nome: pdf.getName(), url: pdf.getUrl(), fileId: pdf.getId() });
+  return gravar('arquivos', { quando: agora(), projetoId: p.id, origem: 'wilson', categoria: 'procuracao_modelo', nome: nome, url: pdf.getUrl(), fileId: pdf.getId() });
 }
 
 /* ===================== Telegram: avisos insistentes ===================== */
