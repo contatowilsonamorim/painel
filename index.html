@@ -80,7 +80,8 @@ label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
 .seg button{min-height:44px;padding:0 14px;border:0;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#555;border-right:1px solid #E0E0E0}
 .seg button:last-child{border-right:0}.seg button.on{background:#111;color:#fff}
 .mod{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:8}
-.caixa{background:#fff;border-radius:18px;padding:28px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:18px;max-height:90vh;overflow:auto}
+.fx{position:absolute;top:14px;right:14px;width:40px;height:40px;border:0;border-radius:50%;background:#F3F3F3;font-size:22px;line-height:1;cursor:pointer;color:#111}.fx:hover{background:#E6E6E6}
+.caixa{position:relative;background:#fff;border-radius:18px;padding:28px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:18px;max-height:90vh;overflow:auto}
 label.ck{flex-direction:row;align-items:center;gap:12px;min-height:48px;padding:0 14px;border:1px solid #E6E6E6;border-radius:10px;font-weight:600;cursor:pointer}
 label.ck input{width:20px;height:20px;accent-color:#111}
 @media(max-width:600px){.wrap{padding:0 20px}h1{font-size:26px}main.wrap{padding-top:32px;gap:36px}.lado nav{max-width:none}}
@@ -99,7 +100,7 @@ let CHAVE = mem.get('chave') || '', INI = null, FILTRO = '', SEL = '';
 function toast(t) { const e = $('#toast'); e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 3500); }
 
 async function api(acao, d) {
-  const r = await fetch(window.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ acao, chave: CHAVE }, d || {})) });
+  const r = await fetch(window.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(Object.assign({ acao }, d || {}, { chave: CHAVE })) });
   const j = await r.json();
   if (!j.ok) { if (/^SENHA/.test(j.erro)) { CHAVE = ''; mem.set('chave', null); telaLogin(); } throw new Error(j.erro.replace(/^SENHA: /, '')); }
   return j.dados;
@@ -164,7 +165,7 @@ let PAU = null, PFIL = '', PL = [];
 const STS = ['Recebido', 'Em produção', 'Em ajuste'];
 const somaDia = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
 const ddmm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
-function modal(html) { const m = document.createElement('div'); m.className = 'mod'; m.innerHTML = `<div class="caixa" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(m); return m; }
+function modal(html) { const m = document.createElement('div'); m.className = 'mod'; m.innerHTML = `<div class="caixa" role="dialog" aria-modal="true"><button class="fx" aria-label="Fechar">×</button>${html}</div>`; m.querySelector('.fx').onclick = () => m.remove(); document.body.appendChild(m); return m; }
 const tit = t => `<h2 style="margin:0;font-size:22px;text-transform:none;letter-spacing:0;color:#111">${h(t)}</h2>`;
 
 async function telaPauta() {
