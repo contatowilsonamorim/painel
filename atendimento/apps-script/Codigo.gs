@@ -111,6 +111,11 @@ function gravar(n, o) {
   else { linha[0] = o.id; sh.appendRow(linha); CACHE[n] = null; }
   return o;
 }
+function substituir(p, cat) { /* um documento gerado por tipo: apaga as versões anteriores */
+  var sh = aba('arquivos'), velhos = ler('arquivos').filter(function (x) { return x.projetoId === p.id && x.categoria === cat; });
+  velhos.sort(function (a, b) { return b._linha - a._linha; }).forEach(function (x) { try { if (x.fileId) DriveApp.getFileById(x.fileId).setTrashed(true); } catch (e) {} sh.deleteRow(x._linha); });
+  CACHE.arquivos = null;
+}
 function json(v, padrao) { if (v && typeof v === 'object') return v; try { return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } }
 function novoId() { return Utilities.getUuid().replace(/-/g, '').slice(0, 10); }
 function agora() { return new Date(); }
@@ -426,6 +431,7 @@ function marcarVistosTipo(projetoId, tipo) {
 
 /* ===================== Procuração (modelo da advogada) ===================== */
 function gerarProcuracao(p) {
+  substituir(p, 'procuracao_modelo');
   var c = achar('clientes', p.clienteId), t = json(c.dados, {}), reg = json(p.registro, {});
   var resp = null; ler('respostas').forEach(function (x) { if (x.projetoId === p.id && x.servico === 'registro') resp = json(x.dados, {}); });
   function v(x) { x = String(x || '').trim(); return x ? x.replace(/&/g, '&amp;').replace(/</g, '&lt;') : '______________________'; }
@@ -446,6 +452,7 @@ function gerarProcuracao(p) {
 /* ===================== PDF a partir de HTML montado no painel (dossiê) ===================== */
 function gerarPdfHtml(p, d) {
   if (!p) throw new Error('Projeto não encontrado.');
+  if (d.categoria === 'dossie') substituir(p, 'dossie');
   var html = String(d.html || '');
   if (html.indexOf('{{LOGO}}') >= 0) {
     var lg = ler('arquivos').filter(function (x) { return x.projetoId === p.id && x.categoria === 'logo' && x.fileId; }).pop(), src = '';
@@ -460,6 +467,7 @@ function gerarPdfHtml(p, d) {
 /* ===================== Ordem de serviço (PDF) ===================== */
 function gerarOS(p, d) {
   if (!p) throw new Error('Projeto não encontrado.');
+  substituir(p, 'os');
   var c = achar('clientes', p.clienteId), t = json(c.dados, {}), pr = json(p.proposta, {}), reg = json(p.registro, {});
   function v(x) { x = String(x == null ? '' : x).trim(); return x ? x.replace(/&/g, '&amp;').replace(/</g, '&lt;') : '<span style="color:#999">—</span>'; }
   var hoje = agora(), num = 'OS ' + Utilities.formatDate(hoje, 'America/Sao_Paulo', 'yyyy') + '-' + String(p.id).slice(0, 5).toUpperCase();
