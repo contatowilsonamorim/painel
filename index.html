@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
 <meta name="theme-color" content="#111111">
-<title>Painel | Wilson Amorim</title>
+<title>Hub . Wilson Amorim</title>
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="icon-192.png">
 <link rel="apple-touch-icon" href="icon-192.png">
@@ -42,7 +42,7 @@ h2{margin:0 0 16px;font-size:13px;font-weight:700;letter-spacing:.08em;text-tran
 .btn:hover{background:#333}.btn.g{background:#F3F3F3;color:#111}.btn.g:hover{background:#E6E6E6}
 .btn.s{min-height:44px;padding:0 16px;font-size:13px;border-radius:10px}
 .btn[disabled]{opacity:.5;cursor:wait}
-input[type=text],input[type=password],input[type=search],select,textarea{width:100%;min-height:52px;padding:0 16px;border:1px solid #E6E6E6;border-radius:10px;background:#F5F5F5;font-size:15px;color:#111}
+input[type=text],input[type=password],input[type=search],input[type=date],select,textarea{width:100%;min-height:52px;padding:0 16px;border:1px solid #E6E6E6;border-radius:10px;background:#F5F5F5;font-size:15px;color:#111}
 textarea{padding:14px 16px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:2px solid #111;outline-offset:1px}
 label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
@@ -50,7 +50,7 @@ label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
 .sp{justify-content:space-between}
 .card{border:1px solid #E6E6E6;border-radius:16px;padding:24px;display:flex;flex-direction:column;gap:12px}
 .card p{margin:0}.muted{color:#555;font-size:13px}
-.ped{display:flex;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
+.ped{display:flex;flex-direction:row;flex-wrap:wrap;gap:16px;align-items:center;justify-content:space-between}
 .ped .i{flex:1 1 320px;min-width:0;display:flex;flex-direction:column;gap:4px}
 .ped b{font-size:16px}
 .tag{display:inline-block;padding:4px 10px;border-radius:20px;background:#F3F3F3;font-size:12px;font-weight:600}
@@ -72,6 +72,17 @@ label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
 .lado section{flex:999 1 520px;min-width:0;display:flex;flex-direction:column;gap:28px}
 .navb{min-height:60px;padding:0 20px;text-align:left;border-radius:12px;border:1px solid #E6E6E6;background:#F7F7F7;font-size:15px;font-weight:600;cursor:pointer;color:#111}
 .navb.on{background:#111;color:#fff;border-color:#111}
+.atr{border-color:#D92D20;border-left:6px solid #D92D20;background:#FFF8F7}
+.tagr{background:#D92D20;color:#fff}
+.gr{display:flex;flex-direction:column;gap:12px}
+.gr>h2{margin:0}.gr.r>h2{color:#D92D20}
+.seg{display:inline-flex;border:1px solid #E0E0E0;border-radius:10px;overflow:hidden}
+.seg button{min-height:44px;padding:0 14px;border:0;background:#fff;font-size:13px;font-weight:600;cursor:pointer;color:#555;border-right:1px solid #E0E0E0}
+.seg button:last-child{border-right:0}.seg button.on{background:#111;color:#fff}
+.mod{position:fixed;inset:0;background:rgba(17,17,17,.45);display:flex;align-items:center;justify-content:center;padding:20px;z-index:8}
+.caixa{background:#fff;border-radius:18px;padding:28px;max-width:460px;width:100%;display:flex;flex-direction:column;gap:18px;max-height:90vh;overflow:auto}
+label.ck{flex-direction:row;align-items:center;gap:12px;min-height:48px;padding:0 14px;border:1px solid #E6E6E6;border-radius:10px;font-weight:600;cursor:pointer}
+label.ck input{width:20px;height:20px;accent-color:#111}
 @media(max-width:600px){.wrap{padding:0 20px}h1{font-size:26px}main.wrap{padding-top:32px;gap:36px}.lado nav{max-width:none}}
 </style>
 </head>
@@ -95,6 +106,7 @@ async function api(acao, d) {
 }
 
 const ICO = {
+  pauta: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
   pedidos: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',
   dados: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1a4 4 0 0 0-3-3.8M16 4.2a3 3 0 0 1 0 5.6',
   propostas: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
@@ -110,14 +122,14 @@ const ICO = {
   pasta: 'M3 6h6l2 2h10v11H3z'
 };
 const svg = (k, n = 30) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"></path></svg>`;
-const FERR = [['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
+const FERR = [['pauta', 'Pauta', 1], ['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
   ['kit', 'Kit da marca', 1], ['apres', 'Apresentação da marca', 1], ['cal', 'Calendário editorial'], ['rel', 'Relatórios', 1], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
 
 function casca(titulo, corpo, voltar) {
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
   $('#app').innerHTML = `<header><div class="wrap">
     ${voltar ? `<a class="btn g s" href="#/">← Painel</a><b>${h(titulo)}</b>` :
-      `<div class="marca"><div class="wa"><svg width="26" height="22" viewBox="440 470 620 512" fill="currentColor" aria-hidden="true"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"></path></svg></div><div><b>Wilson Amorim | Brand &amp; MKT</b><small>Painel</small></div></div>
+      `<div class="marca"><div class="wa"><svg width="26" height="22" viewBox="440 470 620 512" fill="currentColor" aria-hidden="true"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"></path></svg></div><div><b>Hub . Wilson Amorim</b><small>Painel</small></div></div>
        <div class="row"><span class="muted" style="font-size:14px">${oi}, Wilson.</span><button class="btn g s" id="sair">Sair</button></div>`}
     </div></header><main class="wrap">${corpo}</main>`;
   const s = $('#sair'); if (s) s.onclick = () => { CHAVE = ''; mem.set('chave', null); telaLogin(); };
@@ -127,7 +139,7 @@ const espera = t => `<p class="muted">${t || 'Carregando…'}</p>`;
 const logo = c => `<span class="logo">${c.logo ? `<img src="${h(c.logo)}" alt="" referrerpolicy="no-referrer">` : 'LOGO'}</span>`;
 
 function telaLogin(msg) {
-  $('#app').innerHTML = `<form id="login"><div class="marca"><div class="wa"><svg width="26" height="22" viewBox="440 470 620 512" fill="currentColor" aria-hidden="true"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"></path></svg></div><div><b>Wilson Amorim | Brand &amp; MKT</b><small>Painel</small></div></div>
+  $('#app').innerHTML = `<form id="login"><div class="marca"><div class="wa"><svg width="26" height="22" viewBox="440 470 620 512" fill="currentColor" aria-hidden="true"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"></path></svg></div><div><b>Hub . Wilson Amorim</b><small>Painel</small></div></div>
     <h1>Entrar</h1><label>Senha do painel<input type="password" id="senha" autocomplete="current-password" required></label>
     <button class="btn" style="min-height:60px;font-size:16px">Entrar</button><p class="muted" id="lmsg">${h(msg || '')}</p></form>`;
   $('#login').onsubmit = async e => {
@@ -145,6 +157,82 @@ async function telaInicio() {
     <section><h2>Ferramentas</h2><div class="grid g6">${FERR.map(([k, n, on]) => on
       ? `<a class="tile fer" href="#/${k}">${svg(k)}<span>${n}</span></a>`
       : `<div class="tile fer off" aria-disabled="true">${svg(k)}<span>${n}</span><em>Em breve</em></div>`).join('')}</div></section>`);
+}
+
+/* ------------------------------- Pauta ------------------------------- */
+let PAU = null, PFIL = '', PL = [];
+const STS = ['Recebido', 'Em produção', 'Em ajuste'];
+const somaDia = (s, n) => { const d = new Date(s + 'T12:00:00'); d.setDate(d.getDate() + n); return d.toISOString().slice(0, 10); };
+const ddmm = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+function modal(html) { const m = document.createElement('div'); m.className = 'mod'; m.innerHTML = `<div class="caixa" role="dialog" aria-modal="true">${html}</div>`; document.body.appendChild(m); return m; }
+const tit = t => `<h2 style="margin:0;font-size:22px;text-transform:none;letter-spacing:0;color:#111">${h(t)}</h2>`;
+
+async function telaPauta() {
+  casca('Pauta', espera(), 1);
+  try { PAU = await api('pauta'); } catch (e) { return casca('Pauta', `<p>${h(e.message)}</p>`, 1); }
+  desenhaPauta(); sazonal();
+}
+async function pautaAcao(acao, d, ok) {
+  try { PAU = await api(acao, d); desenhaPauta(); if (ok) toast(ok); } catch (e) { toast(e.message); desenhaPauta(); }
+}
+function desenhaPauta() {
+  const hj = PAU.hoje, am = somaDia(hj, 1), sem = somaDia(hj, 7);
+  PL = PAU.itens.filter(i => !PFIL || i.clienteId === PFIL);
+  const G = [['Atrasados', i => i.data && i.data < hj, 1], ['Hoje', i => i.data === hj], ['Amanhã', i => i.data === am],
+    ['Próximos 7 dias', i => i.data > am && i.data <= sem], ['Depois', i => i.data > sem], ['Sem data', i => !i.data]];
+  const card = (i, atr) => {
+    const k = PL.indexOf(i), st = STS.indexOf(i.status) >= 0 ? i.status : '';
+    return `<div class="card ped ${atr ? 'atr' : ''}"><div class="i">
+      <span class="muted">${atr ? `<span class="tag tagr">Atrasado desde ${h(ddmm(i.data))}</span> ` : ''}${h([i.cliente, i.servico].filter(Boolean).join(' · '))}${!atr && i.data > am ? ' · ' + h(ddmm(i.data)) : ''}${!st && i.status ? ` <span class="tag">${h(i.status)}</span>` : ''}</span>
+      <b>${h(i.titulo)}</b>
+      ${i.trello || i.pasta ? `<span class="row" style="gap:16px;font-size:13px;font-weight:600">${i.pasta ? `<a href="${h(i.pasta)}" target="_blank" rel="noopener">Briefing e arquivos ↗</a>` : ''}${i.trello ? `<a href="${h(i.trello)}" target="_blank" rel="noopener">Trello ↗</a>` : ''}</span>` : ''}</div>
+      <div class="row"><div class="seg" role="group" aria-label="Status">${STS.map(s => `<button data-k="${k}" data-st="${h(s)}" class="${st === s ? 'on' : ''}" aria-pressed="${st === s}">${s}</button>`).join('')}</div>
+        <button class="btn s" data-ok="${k}">Concluir</button>${i.origem !== 'pedido' ? `<button class="btn g s" data-rm="${k}">Excluir</button>` : ''}</div></div>`;
+  };
+  const corpo = G.map(([n, f, r]) => { const l = PL.filter(f); return l.length ? `<div class="gr ${r ? 'r' : ''}"><h2>${n} (${l.length})</h2>${l.map(i => card(i, r)).join('')}</div>` : ''; }).join('');
+  casca('Pauta', `<div class="row sp"><div><h1>Pauta</h1><span class="muted" style="font-size:14px">${new Date(hj + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' })}</span></div>
+      <button class="btn" id="novo">+ Novo item</button></div>
+    <div class="chips"><button class="chip ${PFIL ? '' : 'on'}" data-pf="">Todos</button>${PAU.clientes.map(c => `<button class="chip ${PFIL === c.id ? 'on' : ''}" data-pf="${h(c.id)}">${h(c.nome)}</button>`).join('')}</div>
+    ${corpo || '<p class="muted">Pauta limpa. Nada pendente.</p>'}`, 1);
+  $('#novo').onclick = novoItem;
+  document.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { PFIL = b.dataset.pf; desenhaPauta(); });
+  document.querySelectorAll('[data-st]').forEach(b => b.onclick = () => {
+    const i = PL[b.dataset.k]; if (i.status === b.dataset.st) return;
+    b.parentNode.querySelectorAll('button').forEach(x => x.disabled = true);
+    pautaAcao('pautaStatus', { id: i.id, origem: i.origem, status: b.dataset.st }, i.titulo + ': ' + b.dataset.st);
+  });
+  const duplo = (sel, conf, fn) => document.querySelectorAll(sel).forEach(b => b.onclick = () => {
+    if (b.dataset.c !== '1') { b.dataset.c = '1'; const t = b.textContent; b.textContent = conf; setTimeout(() => { b.dataset.c = ''; b.textContent = t; }, 3500); return; }
+    b.disabled = true; fn(PL[b.dataset.ok || b.dataset.rm]);
+  });
+  duplo('[data-ok]', 'Confirmar?', i => pautaAcao('pautaStatus', { id: i.id, origem: i.origem, status: 'Concluído' }, 'Concluído: ' + i.titulo));
+  duplo('[data-rm]', 'Excluir mesmo?', i => pautaAcao('pautaExcluir', { id: i.id }, 'Excluído: ' + i.titulo));
+}
+function novoItem() {
+  const m = modal(`${tit('Novo item na pauta')}
+    <label>O que é?<input type="text" id="nt" maxlength="200" placeholder="Ex.: Arte do aniversário da loja"></label>
+    <label>Cliente<select id="nc"><option value="">Nenhum (avulso)</option>${PAU.clientes.map(c => `<option value="${h(c.id)}">${h(c.nome)}</option>`).join('')}</select></label>
+    <label>Data<input type="date" id="nd" value="${PAU.hoje}"></label>
+    <div class="row"><button class="btn" id="ns">Adicionar</button><button class="btn g" id="nx">Cancelar</button></div>`);
+  $('#nt', m).focus();
+  $('#nx', m).onclick = () => m.remove();
+  $('#ns', m).onclick = async () => {
+    if (!$('#nt', m).value.trim()) return toast('Escreva o que é o item.');
+    $('#ns', m).disabled = true;
+    await pautaAcao('pautaNovo', { titulo: $('#nt', m).value, clienteId: $('#nc', m).value, data: $('#nd', m).value }, 'Adicionado à pauta.');
+    m.remove();
+  };
+}
+function sazonal() {
+  const s = (PAU.sazonais || [])[0]; if (!s || $('.mod')) return;
+  const quando = s.dias === 0 ? 'hoje' : s.dias === 1 ? 'amanhã' : 'em ' + s.dias + ' dias';
+  const m = modal(`<span class="muted">Data sazonal · ${h(ddmm(s.data))} · ${quando}</span>${tit(s.nome)}
+    <p class="muted" style="margin:0">Cabe um story? Marque para quais clientes.</p>
+    <div class="grid" style="gap:10px">${PAU.clientes.map(c => `<label class="ck"><input type="checkbox" value="${h(c.id)}" ${s.clientes.indexOf(c.id) >= 0 ? 'checked' : ''}>${h(c.nome)}</label>`).join('')}</div>
+    <div class="row"><button class="btn" id="sz1">Criar story</button><button class="btn g" id="sz0">Pular</button></div>`);
+  const ir = async cl => { m.querySelectorAll('button').forEach(b => b.disabled = true); await pautaAcao('pautaSazonal', { chave: s.chave, clientes: cl }, cl.length ? 'Story na pauta.' : ''); m.remove(); sazonal(); };
+  $('#sz1', m).onclick = () => { const cl = [...m.querySelectorAll('input:checked')].map(x => x.value); if (!cl.length) return toast('Marque um cliente ou clique em Pular.'); ir(cl); };
+  $('#sz0', m).onclick = () => ir([]);
 }
 
 /* ------------------------------ Pedidos ------------------------------ */
@@ -259,7 +347,7 @@ function rota() {
   if (!/^https/.test(window.API_URL || '')) return $('#app').innerHTML = '<p style="padding:32px">Falta colar a URL da Agência API no arquivo config.js.</p>';
   if (!CHAVE) return telaLogin();
   const [, pag, arg] = location.hash.split('/');
-  ({ pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
+  ({ pauta: telaPauta, pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
 }
 window.onhashchange = rota; rota();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
