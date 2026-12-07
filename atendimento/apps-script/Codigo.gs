@@ -118,7 +118,7 @@ function agora() { return new Date(); }
 /* ===================== Regras de projeto ===================== */
 
 var FLUXO = ['orcamento', 'proposta', 'os', 'pagamento', 'briefing', 'producao', 'apresentacao', 'entrega', 'finalizado'];
-var FLUXO_REGISTRO = ['viabilidade', 'pagamento', 'titular', 'gru1', 'procuracao', 'protocolo', 'acompanhamento', 'gru2', 'certificado'];
+var FLUXO_REGISTRO = ['proposta', 'os', 'pagamento', 'viabilidade', 'gru1', 'procuracao', 'protocolo', 'acompanhamento', 'gru2', 'certificado'];
 
 function etapasPara(servicos) { return servicos.length === 1 && servicos[0] === 'registro' ? FLUXO_REGISTRO : FLUXO; }
 function proxima(p) { var e = json(p.etapas, FLUXO), i = e.indexOf(p.etapa); return i >= 0 && i < e.length - 1 ? e[i + 1] : p.etapa; }
