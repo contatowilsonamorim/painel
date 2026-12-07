@@ -230,7 +230,7 @@ function sazonal() {
     <p class="muted" style="margin:0">Cabe um story? Marque para quais clientes.</p>
     <div class="grid" style="gap:10px">${PAU.clientes.map(c => `<label class="ck"><input type="checkbox" value="${h(c.id)}" ${s.clientes.indexOf(c.id) >= 0 ? 'checked' : ''}>${h(c.nome)}</label>`).join('')}</div>
     <div class="row"><button class="btn" id="sz1">Criar story</button><button class="btn g" id="sz0">Pular</button></div>`);
-  const ir = async cl => { m.querySelectorAll('button').forEach(b => b.disabled = true); await pautaAcao('pautaSazonal', { chave: s.chave, clientes: cl }, cl.length ? 'Story na pauta.' : ''); m.remove(); sazonal(); };
+  const ir = async cl => { m.querySelectorAll('button').forEach(b => b.disabled = true); await pautaAcao('pautaSazonal', { saz: s.chave, clientes: cl }, cl.length ? 'Story na pauta.' : ''); m.remove(); sazonal(); };
   $('#sz1', m).onclick = () => { const cl = [...m.querySelectorAll('input:checked')].map(x => x.value); if (!cl.length) return toast('Marque um cliente ou clique em Pular.'); ir(cl); };
   $('#sz0', m).onclick = () => ir([]);
 }
