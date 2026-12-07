@@ -398,7 +398,7 @@ function tabDados(p, el) {
     <h3 style="margin-top:18px">Dados da ordem de serviço${servs(p).includes('registro') ? ' e do titular' : ''}</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
     <label class="f" style="margin-top:12px">Observações internas<textarea class="campo" data-c="obs">${h(c.obs || '')}</textarea></label>
     <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button></div></div>`;
-  ligarIA($('.box', el), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, el); if (i) { i.value = r[k]; marcar(i); } }); });
+  ligarIA($('.box', el), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, el); if (i && (!i.value.trim() || ['razao', 'endereco'].includes(k))) { i.value = r[k]; marcar(i); } }); });
   $('#dSalvar').onclick = async () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', el).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', el).forEach(x => o.dados[x.dataset.o] = x.value.trim());
     await api('cliente', o); Object.assign(c, o, { dados: Object.assign(d, o.dados) }); toast('Dados salvos.'); };
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
@@ -459,9 +459,10 @@ async function lerTexto(t) {
   const cnpj = t.match(/\b\d{2}\.?\d{3}\.?\d{3}\/?\d{4}-?\d{2}\b/), sem = cnpj ? t.replace(cnpj[0], ' ') : t;
   const cpf = sem.match(/\b\d{3}\.?\d{3}\.?\d{3}-?\d{2}\b/), mail = t.match(/[\w.+-]+@[\w-]+\.[\w.]+/), cep = sem.match(/\b\d{5}-?\d{3}\b/);
   const tel = sem.replace(cpf ? cpf[0] : '#', ' ').match(/(?:\+?55\s?)?\(?\b\d{2}\)?\s?9?\d{4}[-\s]?\d{4}\b/);
+  const cartao = /PESSOA JUR[IÍ]DICA|COMPROVANTE DE INSCRI/i.test(t); /* cartão CNPJ: contato é do contador */
   if (cpf) { const c = so(cpf[0]); r.cpf = r.cpf_resp = c.replace(/(\d{3})(\d{3})(\d{3})(\d{2})/, '$1.$2.$3-$4'); }
-  if (mail) r.email = mail[0].toLowerCase();
-  if (tel) { const n = so(tel[0]).replace(/^55(?=\d{10,11}$)/, ''); r.telefone = r.whatsapp = n.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3'); }
+  if (mail && !cartao) r.email = mail[0].toLowerCase();
+  if (tel && !cartao) { const n = so(tel[0]).replace(/^55(?=\d{10,11}$)/, ''); r.telefone = r.whatsapp = n.replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3'); }
   if (cep) r.cep = so(cep[0]).replace(/(\d{5})(\d{3})/, '$1-$2');
   const rg = t.match(/\bRG\b[\s.:nº°-]*([\dxX.\-\/ ]{5,}[\dxX])/i); if (rg) r.rg = rg[1].trim();
   if (cnpj) {
@@ -532,7 +533,7 @@ function novoAtendimento() {
   ligarIA(m, camposCadastro(), r => {
     if (!r.nome && (r.responsavel || r.proprietario)) r.nome = r.responsavel || r.proprietario;
     if (!r.empresa && r.razao) r.empresa = r.razao;
-    Object.keys(r).forEach(k => { if (mapa[k]) { $(mapa[k]).value = r[k]; marcar($(mapa[k])); } else extra[k] = r[k]; });
+    Object.keys(r).forEach(k => { if (mapa[k]) { if (!$(mapa[k]).value.trim()) { $(mapa[k]).value = r[k]; marcar($(mapa[k])); } } else extra[k] = r[k]; });
     if (extra.marca) $$('input[type=checkbox]', m).forEach(x => { if (x.value === 'registro') x.checked = true; });
     const nomes = Object.fromEntries(camposCadastro().map(q => [q.id, q.t]));
     $('#nExtra').innerHTML = Object.keys(extra).length ? 'Também guardado no cadastro: ' + Object.keys(extra).map(k => '<b style="color:var(--tx)">' + h(nomes[k] || k) + '</b> ' + h(extra[k])).join(' · ') : '';
