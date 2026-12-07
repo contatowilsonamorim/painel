@@ -469,7 +469,7 @@ function telaRegistro() {
       return `<tr class="cl" data-abrir="${p.id}" data-tab="registro"><td><b>${h(r.marca || c.empresa || c.nome)}</b><br><span style="color:var(--mu);font-size:12px">${h(c.nome)}${r.classe ? ' · classe ' + h(r.classe) : ''}</span></td>
       <td>${h(etNome(p.etapa))}</td><td><div class="etp" style="margin:6px 0">${et.map((e, k) => `<span class="${k < i ? 'ok' : k === i ? 'at' : ''}"></span>`).join('')}</div></td><td>${h(r.processo || '—')}</td><td>${pend ? `<span class="st or">${h(pend)}</span>` : '<span class="st">—</span>'}</td></tr>`; }).join('') || '<tr><td colspan="5" style="color:var(--mu)">Nenhum registro em andamento.</td></tr>'}</table></div>
     <div class="g3" style="margin-top:16px"><div class="box"><h3>Viabilidade antes de tudo</h3><p style="color:var(--mu);margin:0">A advogada anexa o parecer e marca o resultado. O cliente vê na hora pelo link.</p></div>
-    <div class="box"><h3>Procuração sem papel</h3><p style="color:var(--mu);margin:0">Gerada com os dados do titular. O cliente assina digitalmente (certificado ICP-Brasil ou gov.br, conforme a advogada) e envia pelo link.</p></div>
+    <div class="box"><h3>Procuração pronta</h3><p style="color:var(--mu);margin:0">Gerada com os dados do titular e enviada ao cliente pelo WhatsApp para assinar e devolver.</p></div>
     <div class="box"><h3>GRU é do INPI</h3><p style="color:var(--mu);margin:0">O link do cliente deixa claro que a taxa é paga ao governo e mantém o alerta de golpe sempre visível.</p></div></div>`;
   ligarComuns();
   const nv = $('#novo'); if (nv) nv.onclick = novoAtendimento;
