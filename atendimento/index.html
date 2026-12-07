@@ -344,25 +344,28 @@ function tabResumo(p, el) {
 }
 
 function tabProposta(p, el) {
-  const pr = p.proposta || { itens: servs(p).map(s => ({ desc: servNome(s), valor: '' })), entradaPct: 50, condicoes: '50% na aprovação e 50% na entrega, via PIX.', prazo: '15 dias úteis após o envio do briefing', validade: new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), intro: '', obs: '' };
+  const ehReg = servs(p).includes('registro');
+  const pr = p.proposta || { itens: servs(p).map(s => ({ desc: servNome(s), valor: '' })), entradaPct: ehReg ? 100 : 50, condicoes: ehReg ? 'À vista, via PIX.' : '50% na aprovação e 50% na entrega, via PIX.', prazo: ehReg ? '' : '15 dias úteis após o envio do briefing', validade: new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), intro: '', obs: '' };
   const linha = (it, k) => `<div class="pit"><input class="campo" data-d="${k}" value="${h(it.desc)}" placeholder="Descrição"><input class="campo" data-v="${k}" value="${h(it.valor)}" placeholder="Valor" inputmode="decimal"><button class="btn gh pq" data-rm="${k}" aria-label="Remover">×</button></div>`;
   el.innerHTML = `<div class="box"><label class="f">Abertura (opcional)<textarea class="campo" id="pIntro" placeholder="Uma frase pessoal para o cliente.">${h(pr.intro || '')}</textarea></label>
     <h3 style="margin-top:16px">Itens</h3><div id="itens">${(pr.itens || []).map(linha).join('')}</div><button class="btn gh pq" id="addIt">+ Item</button>
     <div class="g3" style="margin-top:16px"><label class="f">Total<input class="campo" id="pTot" value="${h(pr.total || '')}" placeholder="Soma automática"></label>
-      <label class="f">Entrada (%)<input class="campo" id="pEnt" value="${h(pr.entradaPct)}" inputmode="numeric"></label>
+      <label class="f">Entrada (%) · 100 = à vista<input class="campo" id="pEnt" value="${h(pr.entradaPct || 100)}" inputmode="numeric"></label>
       <label class="f">Válida até<input class="campo" type="date" id="pVal" value="${h(String(pr.validade || '').slice(0, 10))}"></label></div>
     <div class="g2" style="margin-top:12px"><label class="f">Prazo<input class="campo" id="pPrazo" value="${h(pr.prazo || '')}"></label><label class="f">Condições de pagamento<input class="campo" id="pCond" value="${h(pr.condicoes || '')}"></label></div>
     <label class="f" style="margin-top:12px">Observações<textarea class="campo" id="pObs">${h(pr.obs || '')}</textarea></label>
-    <div class="row" style="margin-top:16px"><button class="btn gh" id="pSalvar">Salvar rascunho</button><button class="btn" id="pEnviar">Salvar e enviar ao cliente</button></div>
+    <div class="row" style="margin-top:16px"><button class="btn" id="pSalvar">Salvar</button><button class="btn zp" id="pEnviar">Enviar ao cliente</button><span id="pSt" style="color:var(--mu);font-size:12px"></span></div>
     <p style="color:var(--mu);font-size:12px;margin:10px 0 0">Para a proposta completa em PDF, use a sua skill de proposta comercial e anexe o PDF na aba Arquivos (categoria Proposta): ele aparece para o cliente junto com o botão Aprovar.</p></div>`;
-  const ler = () => { const itens = $$('[data-d]', el).map((x, k) => ({ desc: x.value.trim(), valor: Number(String($(`[data-v="${k}"]`, el).value).replace(/\./g, '').replace(',', '.')) || 0 })).filter(x => x.desc);
-    const soma = itens.reduce((s, x) => s + x.valor, 0), tot = Number(String($('#pTot').value).replace(/\./g, '').replace(',', '.')) || soma;
-    return { itens, total: tot, entradaPct: Number($('#pEnt').value) || 0, validade: $('#pVal').value, prazo: $('#pPrazo').value.trim(), condicoes: $('#pCond').value.trim(), intro: $('#pIntro').value.trim(), obs: $('#pObs').value.trim() }; };
+  const num = v => { v = String(v || '').replace(/[^\d,.]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'); return Number(v) || 0; };
+  const ler = () => { const itens = $$('[data-d]', el).map((x, k) => ({ desc: x.value.trim(), valor: num($(`[data-v="${k}"]`, el).value) })).filter(x => x.desc);
+    const soma = itens.reduce((s, x) => s + x.valor, 0), tot = num($('#pTot').value) || soma;
+    return { itens, total: tot, entradaPct: Math.min(100, Number($('#pEnt').value) || 100), validade: $('#pVal').value, prazo: $('#pPrazo').value.trim(), condicoes: $('#pCond').value.trim(), intro: $('#pIntro').value.trim(), obs: $('#pObs').value.trim() }; };
   $('#addIt').onclick = () => { const pr2 = ler(); pr2.itens.push({ desc: ' ', valor: '' }); p.proposta = pr2; tabProposta(p, el); };
   $$('[data-rm]', el).forEach(b => b.onclick = () => { const pr2 = ler(); pr2.itens.splice(Number(b.dataset.rm), 1); p.proposta = pr2; tabProposta(p, el); });
   const salvar = async () => { const pr2 = ler(); if (!pr2.total) throw new Error('Informe os valores.'); await api('salvar', { id: p.id, proposta: pr2 }); p.proposta = pr2; p.valor = pr2.total; };
-  $('#pSalvar').onclick = async () => { try { await salvar(); toast('Proposta salva.'); } catch (e) { toast(e.message); } };
-  $('#pEnviar').onclick = async () => { try { await salvar(); D.eventos.filter(e => e.projetoId === p.id && e.tipo === 'orcamento' && !visto(e)).forEach(e => { api('visto', { id: e.id }); e.visto = true; });
+  let sujo = false; el.addEventListener('input', () => { sujo = true; $('#pSt').textContent = 'Alterações não salvas'; });
+  $('#pSalvar').onclick = async () => { try { await salvar(); sujo = false; $('#pSt').textContent = 'Salvo ✓'; toast('Orçamento salvo.'); } catch (e) { toast(e.message); } };
+  $('#pEnviar').onclick = async () => { try { if (sujo || !(p.proposta && p.proposta.total)) return toast('Salve o orçamento antes de enviar.'); D.eventos.filter(e => e.projetoId === p.id && e.tipo === 'orcamento' && !visto(e)).forEach(e => { api('visto', { id: e.id }); e.visto = true; });
     if (p.etapa === 'orcamento') await mudarEtapa(p, 'proposta'); else window.open(zapLink(p, 'proposta'), '_blank', 'noopener'); } catch (e) { toast(e.message); } };
 }
 
