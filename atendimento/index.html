@@ -448,7 +448,7 @@ function tabOS(p, el) {
   el.innerHTML = `<div class="box"><h3>Ordem de serviço</h3><p style="color:var(--mu);margin-top:0">Gerada com os dados do cliente (aba Dados), o orçamento e a marca. Preencha essas abas antes de gerar.</p>
     ${linhaDocP(p, 'Documento', 'os', adm ? '<button class="btn pq" id="gerOS">Gerar ordem de serviço</button>' : '')}
     ${os.length ? `<div class="row" style="justify-content:flex-end;gap:8px;padding:12px 0 0"><a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p, 'os', 'Olá, ' + primeiro(c) + '! Segue a ordem de serviço do registro da sua marca:\n' + os.slice(-1)[0].url + '\n\nAcompanhe tudo pelo seu link: ' + linkCli(p))}">Enviar OS no WhatsApp</a>${adm ? '<button class="btn gh" id="gerOS">Gerar de novo</button>' : ''}</div>` : ''}</div>`;
-  const b = $('#gerOS', el); if (b) gerarDoc(b, 'os', { id: p.id, servicoTxt: servs(p).map(servNome).join(' + ') }, 'Ordem de serviço gerada.', 'os', p);
+  const b = $('#gerOS', el); if (b && !(p.proposta && Number(p.proposta.total))) { b.onclick = () => toast('Preencha e salve o Orçamento antes de gerar a ordem de serviço.'); } else if (b) gerarDoc(b, 'os', { id: p.id, servicoTxt: servs(p).map(servNome).join(' + ') }, 'Ordem de serviço gerada.', 'os', p);
 }
 function tabMarca(p, el) {
   const r = p.registro || {}, c = cli(p.clienteId), d = c.dados || {}, resp = (D.respostas.find(x => x.projetoId === p.id && x.servico === 'registro') || {}).dados || {};
