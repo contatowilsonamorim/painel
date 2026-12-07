@@ -120,6 +120,7 @@ async function api(acao, d) {
 
 const ICO = {
   pauta: 'M9 6h11M9 12h11M9 18h11M4 6l1 1 2-2M4 12l1 1 2-2M4 18l1 1 2-2',
+  ebook: 'M4 19.5A2.5 2.5 0 0 1 6.5 17H20V3H6.5A2.5 2.5 0 0 0 4 5.5zM4 19.5A2.5 2.5 0 0 0 6.5 22H20v-5M9 8l4 2.5L9 13z',
   pedidos: 'M4 13h4l2 3h4l2-3h4M4 13l2-8h12l2 8v6H4z',
   dados: 'M16 19v-1a4 4 0 0 0-4-4H7a4 4 0 0 0-4 4v1M9.5 10a3 3 0 1 0 0-6 3 3 0 0 0 0 6M21 19v-1a4 4 0 0 0-3-3.8M16 4.2a3 3 0 0 1 0 5.6',
   propostas: 'M14 3H6v18h12V7zM14 3v4h4M9 13h6M9 17h6',
@@ -136,7 +137,7 @@ const ICO = {
 };
 const svg = (k, n = 30) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"></path></svg>`;
 const FERR = [['pauta', 'Pauta', 1], ['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
-  ['kit', 'Kit da marca', 1], ['apres', 'Apresentação da marca', 1], ['cal', 'Calendário editorial'], ['rel', 'Relatórios', 1], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
+  ['kit', 'Kit da marca', 1], ['apres', 'Apresentação da marca', 1], ['ebook', 'Vídeo Ebook', 1], ['cal', 'Calendário editorial'], ['rel', 'Relatórios', 1], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
 
 function casca(titulo, corpo, voltar) {
   const hora = new Date().getHours(), oi = hora < 12 ? 'Bom dia' : hora < 18 ? 'Boa tarde' : 'Boa noite';
@@ -259,6 +260,101 @@ function sazonal() {
   $('#sz0', m).onclick = () => ir([]);
 }
 
+/* ----------------------------- Vídeo Ebook ----------------------------- */
+const EB = { url: '', titulo: '', texto: '', copy: null, imgs: {} };
+const ytId = u => (String(u || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/|live\/)([\w-]{11})/) || [])[1];
+function telaEbook() {
+  casca('Vídeo Ebook', `<div><h1>Vídeo Ebook</h1><p class="muted" style="font-size:14px;margin:6px 0 0">Do vídeo do YouTube ao ebook em PDF, no padrão Wilson Amorim.</p></div>
+    <div class="card"><h2 style="margin:0">1. Vídeo</h2>
+      <form class="row" id="yf"><input type="search" id="yq" placeholder="Pesquisar um tema no YouTube" style="flex:1 1 260px"><button class="btn g">Pesquisar ↗</button></form>
+      <div class="row"><input type="text" id="yl" placeholder="Cole o link do vídeo aprovado" value="${h(EB.url)}" style="flex:1 1 260px"><button class="btn" id="yt">Buscar transcrição</button></div>
+      <div id="yv"></div></div>
+    <div class="card"><h2 style="margin:0">2. Conteúdo</h2>
+      <label>Título do ebook (opcional)<input type="text" id="et" value="${h(EB.titulo)}"></label>
+      <label>Transcrição<textarea id="ex" rows="8" placeholder="A transcrição aparece aqui. Se o vídeo não tiver legenda, cole o texto.">${h(EB.texto)}</textarea></label>
+      <label class="ck" style="align-self:flex-start"><input type="checkbox" id="ei" checked>Criar imagens (capa e capítulos)</label>
+      <div class="row"><button class="btn" id="eg">Gerar ebook</button><span class="muted" id="es"></span></div></div>
+    <div id="ep"></div>`, 1);
+  const prev = () => { const id = ytId($('#yl').value); $('#yv').innerHTML = id ? `<iframe title="Vídeo" src="https://www.youtube.com/embed/${id}" style="width:100%;max-width:560px;aspect-ratio:16/9;border:0;border-radius:12px" allowfullscreen></iframe>` : ''; };
+  prev(); $('#yl').oninput = prev;
+  $('#yf').onsubmit = e => { e.preventDefault(); const q = $('#yq').value.trim(); if (q) window.open('https://www.youtube.com/results?search_query=' + encodeURIComponent(q), '_blank', 'noopener'); };
+  $('#yt').onclick = async () => {
+    EB.url = $('#yl').value.trim(); if (!ytId(EB.url)) return toast('Cole um link do YouTube.');
+    const b = $('#yt'); b.disabled = true; b.textContent = 'Buscando…';
+    try { const r = await api('ebookTranscricao', { url: EB.url }); $('#ex').value = r.texto; if (!$('#et').value) $('#et').value = r.titulo; toast('Transcrição pronta.'); }
+    catch (e) { toast(e.message); }
+    b.disabled = false; b.textContent = 'Buscar transcrição';
+  };
+  $('#eg').onclick = gerarEbook;
+  if (EB.copy) mostrarEbook();
+}
+async function gerarEbook() {
+  EB.texto = $('#ex').value.trim(); EB.titulo = $('#et').value.trim();
+  if (EB.texto.length < 200) return toast('Cole ou busque a transcrição primeiro.');
+  const st = $('#es'), b = $('#eg'); b.disabled = true; $('#ep').innerHTML = '';
+  try {
+    st.textContent = 'Escrevendo o conteúdo…';
+    EB.copy = await api('ebookCopy', { texto: EB.texto, titulo: EB.titulo }); EB.imgs = {};
+    if ($('#ei').checked) {
+      const fila = [['capa', EB.copy.imagemCapa, 'retrato']].concat(EB.copy.capitulos.map((c, i) => ['c' + i, c.imagem, 'paisagem']));
+      for (let n = 0; n < fila.length; n++) {
+        const [k, p, f] = fila[n]; st.textContent = `Criando imagem ${n + 1} de ${fila.length}…`;
+        try { EB.imgs[k] = await api('ebookImagem', { prompt: p, formato: f }); } catch (e) { toast('Imagem ' + (n + 1) + ': ' + e.message); if (!CHAVE) return; }
+      }
+    }
+    st.textContent = ''; mostrarEbook();
+  } catch (e) { st.textContent = e.message; }
+  b.disabled = false;
+}
+function ebookHTML(c, im) {
+  const e = s => h(s || ''), par = s => String(s || '').split(/\n\s*\n/).filter(x => x.trim()).map(x => `<p>${e(x.trim())}</p>`).join('');
+  const logo = '<svg width="22" height="18" viewBox="440 470 620 512" fill="currentColor"><path d="M454 482h199L553 745zM847 482h199L946 745zM650 970h200L750 707z"/></svg>';
+  const caps = c.capitulos.map((k, i) => `<section class="txt">${im['c' + i] ? `<img class="ci" src="${im['c' + i]}" alt="">` : ''}
+    <div class="num">Capítulo ${String(i + 1).padStart(2, '0')}</div><h2>${e(k.titulo)}</h2>${par(k.texto)}
+    ${(k.pontos || []).length ? `<ul class="pt">${k.pontos.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}${k.destaque ? `<div class="ds">${e(k.destaque)}</div>` : ''}</section>`).join('');
+  return `<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><title>${e(c.titulo)}</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700;800&display=swap">
+<style>@page{size:A4;margin:0}*{box-sizing:border-box}html,body{margin:0;background:#fff}body{font-family:Montserrat,sans-serif;color:#111;-webkit-print-color-adjust:exact;print-color-adjust:exact}
+.pg{width:210mm;height:297mm;position:relative;overflow:hidden;page-break-after:always;break-after:page}
+.capa{background:#111;color:#fff}.capa img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}.capa .v{position:absolute;inset:0;background:linear-gradient(180deg,rgba(17,17,17,.15) 30%,rgba(17,17,17,.92) 78%)}
+.mk{display:flex;align-items:center;gap:3mm;font-size:8.5pt;font-weight:700;letter-spacing:.16em;text-transform:uppercase}
+.capa .mk{position:absolute;left:22mm;top:20mm}.capa .t{position:absolute;left:22mm;right:22mm;bottom:28mm}
+.capa h1{font-size:34pt;line-height:1.06;margin:0 0 6mm;letter-spacing:-.02em;font-weight:800}.capa p{font-size:13pt;line-height:1.45;margin:0;color:#fff;opacity:.85;max-width:150mm}
+.txt{width:210mm;padding:24mm 22mm 24mm;page-break-after:always;break-after:page}
+.ci{width:100%;height:92mm;object-fit:cover;border-radius:3mm;margin-bottom:10mm;display:block}
+.num{font-size:8.5pt;font-weight:700;letter-spacing:.18em;color:#8A8A8A;text-transform:uppercase}
+h2{font-size:23pt;line-height:1.14;margin:3mm 0 8mm;letter-spacing:-.015em;font-weight:800}
+p{font-size:11pt;line-height:1.68;margin:0 0 4.5mm;color:#262626}
+.sm{list-style:none;margin:10mm 0 0;padding:0}.sm li{display:flex;gap:6mm;padding:4.5mm 0;border-top:1px solid #E6E6E6;font-size:12pt;font-weight:600}.sm li span{color:#8A8A8A;width:10mm}
+.pt{list-style:none;margin:7mm 0;padding:0}.pt li{position:relative;padding:3.2mm 0 3.2mm 8mm;border-top:1px solid #E6E6E6;font-size:11pt;line-height:1.5}.pt li:before{content:"";position:absolute;left:0;top:5.4mm;width:2.6mm;height:2.6mm;background:#111}
+.ds{margin:8mm 0 0;padding:7mm 8mm;background:#F4F4F4;border-left:1.8mm solid #111;font-size:13pt;font-weight:700;line-height:1.42;break-inside:avoid}
+.fim{background:#111;color:#fff;display:flex;flex-direction:column;justify-content:center;padding:0 22mm;gap:6mm}.fim h2{color:#fff;margin:0;font-size:26pt}.fim p{color:#CFCFCF;font-size:12pt}
+.ct{list-style:none;margin:8mm 0 0;padding:0}.ct li{padding:4mm 0;border-top:1px solid #333;font-size:12pt;font-weight:600}.ct li span{display:block;font-size:8pt;letter-spacing:.16em;text-transform:uppercase;color:#8A8A8A;font-weight:700;margin-bottom:1mm}
+@media screen{body{background:#E9E9E9;padding:10mm 0}.pg,.txt{margin:0 auto 8mm;background:#fff;box-shadow:0 2px 14px rgba(0,0,0,.12)}.capa,.fim{background:#111}}
+</style></head><body>
+<section class="pg capa">${im.capa ? `<img src="${im.capa}" alt="">` : ''}<div class="v"></div><div class="mk">${logo} Wilson Amorim</div>
+  <div class="t"><h1>${e(c.titulo)}</h1><p>${e(c.subtitulo)}</p></div></section>
+<section class="txt"><div class="num">Introdução</div><h2>Antes de começar</h2>${par(c.introducao)}
+  <ul class="sm">${c.capitulos.map((k, i) => `<li><span>${String(i + 1).padStart(2, '0')}</span>${e(k.titulo)}</li>`).join('')}</ul></section>
+${caps}
+<section class="txt"><div class="num">Conclusão</div><h2>Para levar com você</h2>${par(c.conclusao)}
+  ${(c.proximosPassos || []).length ? `<ul class="pt">${c.proximosPassos.map(p => `<li>${e(p)}</li>`).join('')}</ul>` : ''}</section>
+<section class="pg fim"><div class="mk">${logo} Wilson Amorim</div><h2>Comunicação institucional, estratégia e posicionamento.</h2>
+  <p>Primeiro a casa em ordem. Depois, o convite.</p>
+  <ul class="ct"><li><span>WhatsApp</span>(12) 99660-2626</li><li><span>Instagram</span>@wilsonamorimbr</li><li><span>Site</span>www.wilsonamorim.com.br</li><li><span>E-mail</span>contatowilsonamorim@gmail.com</li></ul></section>
+</body></html>`;
+}
+function mostrarEbook() {
+  $('#ep').innerHTML = `<div class="card"><div class="row sp"><h2 style="margin:0">3. Ebook pronto</h2>
+    <div class="row"><button class="btn" id="eb">Baixar PDF</button><button class="btn g" id="er">Gerar de novo</button></div></div>
+    <p class="muted" style="font-size:13px">No "Baixar PDF", escolha <b>Salvar como PDF</b> e marque <b>Gráficos de plano de fundo</b>.</p>
+    <iframe id="ef" title="Prévia do ebook" style="width:100%;height:80vh;border:1px solid #E6E6E6;border-radius:12px;background:#E9E9E9"></iframe></div>`;
+  const f = $('#ef'); f.srcdoc = ebookHTML(EB.copy, EB.imgs);
+  $('#eb').onclick = async () => { const w = f.contentWindow; try { await w.document.fonts.ready; } catch (e) {} w.focus(); w.print(); };
+  $('#er').onclick = gerarEbook;
+  $('#ep').scrollIntoView({ behavior: 'smooth' });
+}
+
 /* ------------------------------ Pedidos ------------------------------ */
 let PED = [];
 async function telaPedidos() {
@@ -371,7 +467,7 @@ function rota() {
   if (!/^https/.test(window.API_URL || '')) return $('#app').innerHTML = '<p style="padding:32px">Falta colar a URL da Agência API no arquivo config.js.</p>';
   if (!CHAVE) return telaLogin();
   const [, pag, arg] = location.hash.split('/');
-  ({ pauta: telaPauta, pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
+  ({ ebook: telaEbook, pauta: telaPauta, pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
 }
 window.onhashchange = rota; rota();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
