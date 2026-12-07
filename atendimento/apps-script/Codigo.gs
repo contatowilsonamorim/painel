@@ -425,14 +425,14 @@ function marcarVistosTipo(projetoId, tipo) {
 /* Crie um Google Doc com os marcadores {{RAZAO}} {{DOC}} {{ENDERECO}} {{PROPRIETARIO}} {{CPF}} {{ESTADO_CIVIL}}
    {{EMAIL}} {{TELEFONE}} {{MARCA}} {{CIDADE_DATA}} e informe o ID dele em Configurações (PROC_TEMPLATE_ID). */
 function gerarProcuracao(p) {
-  var id = cfg('PROC_TEMPLATE_ID'); if (!id) throw new Error('Configure o modelo de procuração (ID do Google Doc) em Configurações.');
+  var id = cfg('PROC_TEMPLATE_ID', '15YIr7UDOl5Dl2_RF6Z_YEvqhwjp88d2NziCvQXGS0Eo'); if (!id) throw new Error('Configure o modelo de procuração (ID do Google Doc) em Configurações.');
   var c = achar('clientes', p.clienteId), t = json(c.dados, {}), reg = json(p.registro, {});
   var resp = null; ler('respostas').forEach(function (x) { if (x.projetoId === p.id && x.servico === 'registro') resp = json(x.dados, {}); });
   var copia = DriveApp.getFileById(id).makeCopy('Procuração — ' + (t.razao || c.empresa || c.nome), pasta(p, 'Registro'));
   var doc = DocumentApp.openById(copia.getId()), corpo = doc.getBody();
   var mapa = { RAZAO: t.razao, DOC: t.cnpj || t.doc, ENDERECO: t.endereco, PROPRIETARIO: t.proprietario || t.responsavel, CPF: t.cpf || t.cpf_resp,
     ESTADO_CIVIL: t.estado_civil, EMAIL: t.email || c.email, TELEFONE: t.telefone || c.whatsapp, MARCA: (resp && resp.marca) || reg.marca || '',
-    CIDADE_DATA: 'São José dos Campos, ' + Utilities.formatDate(agora(), 'America/Sao_Paulo', "dd 'de' MMMM 'de' yyyy") };
+    CIDADE_DATA: 'Lagoa Santa, ' + Utilities.formatDate(agora(), 'America/Sao_Paulo', "dd 'de' MMMM 'de' yyyy") };
   Object.keys(mapa).forEach(function (k) { corpo.replaceText('\\{\\{' + k + '\\}\\}', String(mapa[k] || '______________')); });
   doc.saveAndClose();
   var pdf = pasta(p, 'Registro').createFile(copia.getAs('application/pdf')).setName('Procuração — ' + (t.razao || c.nome) + '.pdf');
