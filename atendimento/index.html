@@ -465,13 +465,17 @@ async function lerTexto(t) {
   const rg = t.match(/\bRG\b[\s.:nº°-]*([\dxX.\-\/ ]{5,}[\dxX])/i); if (rg) r.rg = rg[1].trim();
   if (cnpj) {
     const n = so(cnpj[0]); r.cnpj = r.doc = n.replace(/(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})/, '$1.$2.$3/$4-$5');
-    try { const j = await (await fetch('https://brasilapi.com.br/api/cnpj/v1/' + n)).json();
-      if (j.razao_social) { r.razao = tituloNome(j.razao_social); r.empresa = tituloNome(j.nome_fantasia || j.razao_social);
-        r.endereco = [tituloNome([j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' ')) + ', ' + j.numero + (j.complemento ? ', ' + tituloNome(j.complemento) : ''), tituloNome(j.bairro), tituloNome(j.municipio) + '/' + j.uf, String(j.cep || '').replace(/(\d{5})(\d{3})/, '$1-$2')].filter(Boolean).join(', ');
-        if (!r.cep && j.cep) r.cep = String(j.cep).replace(/(\d{5})(\d{3})/, '$1-$2');
-        if (!r.email && j.email) r.email = String(j.email).toLowerCase();
-        if (!r.telefone && j.ddd_telefone_1) r.telefone = String(j.ddd_telefone_1).replace(/(\d{2})(\d{4,5})(\d{4})/, '($1) $2-$3');
-        const s1 = (j.qsa || [])[0]; if (s1 && s1.nome_socio) r.proprietario = r.responsavel = r.nome = tituloNome(s1.nome_socio); } } catch (e) {}
+    const cepF = c => String(c || '').replace(/\D/g, '').replace(/(\d{5})(\d{3})/, '$1-$2');
+    let f = null;
+    try { const j = await (await fetch('https://open.cnpja.com/office/' + n)).json(); if (j.company && j.company.name) { const ad = j.address || {}, m1 = (j.company.members || [])[0];
+      f = { razao: j.company.name, fantasia: j.alias, rua: ad.street, num: ad.number, comp: ad.details, bairro: ad.district, cidade: ad.city, uf: ad.state, cep: ad.zip, socio: m1 && m1.person && m1.person.name,
+        email: (j.emails || []).filter(e => e.ownership !== 'ACCOUNTING').map(e => e.address)[0] }; } } catch (e) {}
+    if (!f) try { const j = await (await fetch('https://brasilapi.com.br/api/cnpj/v1/' + n)).json(); if (j.razao_social) f = { razao: j.razao_social, fantasia: j.nome_fantasia,
+      rua: [j.descricao_tipo_de_logradouro, j.logradouro].filter(Boolean).join(' '), num: j.numero, comp: j.complemento, bairro: j.bairro, cidade: j.municipio, uf: j.uf, cep: j.cep, socio: ((j.qsa || [])[0] || {}).nome_socio }; } catch (e) {}
+    if (f) { r.razao = tituloNome(f.razao); r.empresa = tituloNome(f.fantasia || f.razao);
+      r.endereco = [tituloNome(f.rua) + ', ' + f.num + (f.comp ? ', ' + tituloNome(f.comp) : ''), tituloNome(f.bairro), tituloNome(f.cidade) + '/' + f.uf, cepF(f.cep)].filter(Boolean).join(', ');
+      if (!r.cep && f.cep) r.cep = cepF(f.cep); if (!r.email && f.email) r.email = String(f.email).toLowerCase();
+      if (f.socio) r.proprietario = r.responsavel = r.nome = tituloNome(f.socio); }
   } else if (cep) {
     try { const j = await (await fetch('https://viacep.com.br/ws/' + so(cep[0]) + '/json/')).json(); if (!j.erro) r.endereco = j.logradouro + ', ' + j.bairro + ', ' + j.localidade + '/' + j.uf + ', ' + r.cep; } catch (e) {}
   }
