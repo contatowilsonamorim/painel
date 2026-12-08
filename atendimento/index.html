@@ -120,6 +120,7 @@ canvas{max-width:100%;border-radius:12px}
 <div id="raiz"></div>
 <div class="toast" id="toast" role="status"></div>
 <script src="config.js"></script>
+<script src="../config.js"></script>
 <script src="https://www.wilsonamorim.com.br/atendimento/servicos.js"></script>
 <script src="https://www.wilsonamorim.com.br/atendimento/demo.js"></script>
 <script>
@@ -349,7 +350,8 @@ function tabProposta(p, el) {
   const ehReg = servs(p).includes('registro');
   const pr = p.proposta || { itens: servs(p).map(s => ({ desc: servNome(s), valor: '' })), entradaPct: ehReg ? 100 : 50, condicoes: ehReg ? 'À vista, via PIX.' : '50% na aprovação e 50% na entrega, via PIX.', prazo: ehReg ? '' : '15 dias úteis após o envio do briefing', validade: new Date(Date.now() + 10 * 864e5).toISOString().slice(0, 10), intro: '', obs: '' };
   const linha = (it, k) => `<div class="pit"><input class="campo" data-d="${k}" value="${h(it.desc)}" placeholder="Descrição"><input class="campo" data-v="${k}" value="${h(it.valor)}" placeholder="Valor" inputmode="decimal"><button class="btn gh pq" data-rm="${k}" aria-label="Remover">×</button></div>`;
-  el.innerHTML = `<div class="box"><label class="f">Abertura (opcional)<textarea class="campo" id="pIntro" placeholder="Uma frase pessoal para o cliente.">${h(pr.intro || '')}</textarea></label>
+  const apv = pr.aprovado;
+  el.innerHTML = (apv ? caixaAprovado(apv) : `<div class="box" style="margin-bottom:16px"><label class="f">Anexar orçamento aprovado (histórico de Propostas)<select class="campo" id="pProp"><option value="">Carregando propostas…</option></select></label><div id="pPropInfo" style="margin-top:10px"></div><button class="btn" id="pAnexar" style="margin-top:10px;display:none">Anexar a este projeto</button></div>`) + `<div class="box"><label class="f">Abertura (opcional)<textarea class="campo" id="pIntro" placeholder="Uma frase pessoal para o cliente.">${h(pr.intro || '')}</textarea></label>
     <h3 style="margin-top:16px">Itens</h3><div id="itens">${(pr.itens || []).map(linha).join('')}</div><button class="btn gh pq" id="addIt">+ Item</button>
     <div class="g3" style="margin-top:16px"><label class="f">Total<input class="campo" id="pTot" value="${h(pr.total || '')}" placeholder="Soma automática"></label>
       <label class="f">Entrada (%) · 100 = à vista<input class="campo" id="pEnt" value="${h(pr.entradaPct || 100)}" inputmode="numeric"></label>
@@ -363,7 +365,9 @@ function tabProposta(p, el) {
   const num = v => { v = String(v || '').replace(/[^\d,.]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'); return Number(v) || 0; };
   const ler = () => { const itens = $$('[data-d]', el).map((x, k) => ({ desc: x.value.trim(), valor: num($(`[data-v="${k}"]`, el).value) })).filter(x => x.desc);
     const soma = itens.reduce((s, x) => s + x.valor, 0), tot = num($('#pTot').value) || soma;
-    return { itens, total: tot, entradaPct: Math.min(100, Number($('#pEnt').value) || 100), validade: $('#pVal').value, prazo: $('#pPrazo').value.trim(), condicoes: $('#pCond').value.trim(), intro: $('#pIntro').value.trim(), obs: $('#pObs').value.trim() }; };
+    return { itens, total: tot, entradaPct: Math.min(100, Number($('#pEnt').value) || 100), validade: $('#pVal').value, prazo: $('#pPrazo').value.trim(), condicoes: $('#pCond').value.trim(), intro: $('#pIntro').value.trim(), obs: $('#pObs').value.trim(), aprovado: apv }; };
+  if (!apv) { let escolhido = null; seletorProps($('#pProp', el), $('#pPropInfo', el), r => { escolhido = r; $('#pAnexar', el).style.display = r ? '' : 'none'; });
+    $('#pAnexar', el).onclick = async () => { if (!escolhido) return; const pr2 = propostaDoOrcamento(escolhido); try { await api('salvar', { id: p.id, proposta: pr2 }); p.proposta = pr2; p.valor = pr2.total; toast('Orçamento aprovado anexado.'); tabProposta(p, el); } catch (e) { toast(e.message); } }; }
   $('#addIt').onclick = () => { const pr2 = ler(); pr2.itens.push({ desc: ' ', valor: '' }); p.proposta = pr2; tabProposta(p, el); };
   $$('[data-rm]', el).forEach(b => b.onclick = () => { const pr2 = ler(); pr2.itens.splice(Number(b.dataset.rm), 1); p.proposta = pr2; tabProposta(p, el); });
   const salvar = async () => { const pr2 = ler(); if (!pr2.total) throw new Error('Informe os valores.'); await api('salvar', { id: p.id, proposta: pr2 }); p.proposta = pr2; p.valor = pr2.total; };
@@ -408,10 +412,22 @@ function tabDados(p, el) {
     <label class="f">WhatsApp<input class="campo" data-c="whatsapp" value="${h(c.whatsapp)}"></label><label class="f">E-mail<input class="campo" data-c="email" value="${h(c.email)}"></label></div>
     <h3 style="margin-top:18px">Dados da ordem de serviço${servs(p).includes('registro') ? ' e do titular' : ''}</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
     <label class="f" style="margin-top:12px">Mais informações<textarea class="campo" data-c="obs" rows="4">${h(c.obs || '')}</textarea></label>
-    <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button></div></div>`;
+    <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button><button class="btn zp" id="dZap">Enviar para WhatsApp (financeiro)</button></div>
+    <p style="color:var(--mu);font-size:12px;margin:8px 0 0">Manda os dados do cliente e do pagamento para o financeiro gerar o boleto no Asaas. <button class="lnk" id="dFinNum" style="font-size:12px">${mem.get('atd-fin-zap') ? 'Trocar número do financeiro' : 'Definir número do financeiro'}</button></p></div>`;
   ligarIA($('.box', el), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, el); if (i && (!i.value.trim() || ['razao', 'endereco'].includes(k))) { i.value = r[k]; marcar(i); } }); });
   $('#dSalvar').onclick = async () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', el).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', el).forEach(x => o.dados[x.dataset.o] = x.value.trim());
     await api('cliente', o); Object.assign(c, o, { dados: Object.assign(d, o.dados) }); toast('Dados salvos.'); };
+  $('#dFinNum').onclick = () => { const v = prompt('WhatsApp do financeiro (com DDD). Deixe vazio para escolher o contato na hora.', mem.get('atd-fin-zap') || ''); if (v === null) return; mem.set('atd-fin-zap', v.replace(/\D/g, '') || null); $('#dFinNum').textContent = v.replace(/\D/g, '') ? 'Trocar número do financeiro' : 'Definir número do financeiro'; toast('Número do financeiro salvo neste computador.'); };
+  $('#dZap').onclick = () => {
+    const v = k => { const i = $(`[data-c="${k}"]`, el); return i ? i.value.trim() : ''; };
+    const pr = p.proposta || {}, a = pr.aprovado || {};
+    const L = ['*Dados para boleto (Asaas)*', '', '*Cliente:* ' + (v('empresa') || v('nome')), v('empresa') ? '*Responsável:* ' + v('nome') : '', v('whatsapp') ? '*WhatsApp:* ' + v('whatsapp') : '', v('email') ? '*E-mail:* ' + v('email') : '']
+      .concat(campos.map(q => { const i = $(`[data-o="${q.id}"]`, el); return i && i.value.trim() ? '*' + q.t + ':* ' + i.value.trim() : ''; }))
+      .concat(['', '*Serviço:* ' + servs(p).map(servNome).join(' + '), Number(pr.total) ? '*Valor:* ' + brl(pr.total) : '', a.setup ? '*Setup:* R$ ' + a.setup : '',
+        (a.pag || pr.condicoes) ? '*Pagamento:* ' + (a.pag || pr.condicoes) : '', pr.entradaPct && Number(pr.entradaPct) < 100 && Number(pr.total) ? '*Entrada:* ' + pr.entradaPct + '% (' + brl(pr.total * pr.entradaPct / 100) + ')' : '']);
+    let n = mem.get('atd-fin-zap') || ''; if (n && n.length <= 11) n = '55' + n;
+    window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(L.filter((x, i, arr) => x || (arr[i - 1] && i < arr.length - 1)).join('\n').trim()), '_blank', 'noopener');
+  };
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
 }
 
@@ -617,10 +633,51 @@ function ligarIA(raiz, campos, preencher) {
 }
 const marcar = el => { if (el) { el.classList.add('lido'); setTimeout(() => el.classList.remove('lido'), 6000); } };
 
+/* ---------- Orçamentos aprovados (histórico da ferramenta Propostas do Hub) ---------- */
+const CAT_PROP = {"emp":[["Design de Marca (Identidade Visual)",null],["Pacote de Peças Digitais",["Timbrado Word","Assinatura de e-mail","Capas e imagens de perfil","Cartão virtual","Figurinhas de WhatsApp","Moldura para story"]],["Combo Apresentação de Negócios",["Apresentação Empresarial (PDF, 8 páginas)","Proposta de Negócios (PDF, 6 páginas)"]],["Papelaria Corporativa",["Cartão de visita","Envelope ofício","Envelope saco","Pasta","Papel timbrado"]],["Peças Institucionais",["Adesivos para frota","Projeto visual de fachada","Crachá editável","Uniformes"]],["Peças para Lojas",["Sacola","Papel de seda","Caixa para e-commerce","Tag","Adesivo","Cartão gratidão","Envelope para encomendas"]],["Website . Tela Estática",null],["Website Institucional",null],["Gerenciamento de Redes Sociais",null],["Naming",null],["Processo de Registro de Marca",null]],"min":[["Design e Identidade Visual",null],["Website e Landing Pages",null],["Direção Criativa",null],["Redes Sociais",null],["Projeções e Comunicação Visual dos Cultos",null],["Marca de Ministério",null]]};
+let PROPS = null;
+function propostasHub() {
+  if (PROPS) return PROPS;
+  const ch = mem.get('chave');
+  if (!ch || !window.API_URL) return Promise.reject(new Error('Entre no painel do Hub para ver as propostas.'));
+  PROPS = fetch(window.API_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ acao: 'kvLer', k: 'propostas', chave: ch }) })
+    .then(r => r.json()).then(j => { if (!j.ok) throw new Error(String(j.erro || '').replace(/^SENHA: /, '')); return j.dados ? JSON.parse(j.dados) : []; })
+    .catch(e => { PROPS = null; throw e; });
+  return PROPS;
+}
+const numBR = v => { v = String(v || '').replace(/[^\d,.]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'); return Number(v) || 0; };
+function resumoProp(e) {
+  if (Array.isArray(e.resumo) && e.resumo.length) return e.resumo;
+  const c = CAT_PROP[e.m === 'emp' ? 'emp' : 'min'] || [];
+  return (e.c || []).filter(i => c[i]).map(i => ({ nome: c[i][0], pecas: e.pc && e.pc[i] ? e.pc[i].filter(x => x[1]).map(x => x[0]) : (c[i][1] || []) }))
+    .concat((e.x || []).filter(x => x[0]).map(x => ({ nome: x[0], pecas: x[1] ? [x[1]] : [] })));
+}
+const rotuloProp = r => r.e.cliente + ' · ' + r.q + (r.e.valor ? ' · ' + brl(numBR(r.e.valor)) : '');
+function propostaDoOrcamento(r) {
+  const e = r.e, sv = resumoProp(e);
+  return { itens: sv.map(s => ({ desc: s.nome + (s.pecas.length ? ': ' + s.pecas.join(', ') : ''), valor: '' })), total: numBR(e.valor), entradaPct: 100,
+    validade: '', prazo: e.prazo || '', condicoes: e.pag || '', intro: '', obs: e.obs || '',
+    aprovado: { q: r.q, cliente: e.cliente, resp: e.resp || '', valor: numBR(e.valor), setup: e.setup || '', pag: e.pag || '', servicos: sv } };
+}
+function caixaAprovado(a) {
+  return `<div class="box" style="margin-bottom:16px;border-color:var(--or)"><span class="tag">Orçamento aprovado · Propostas · ${h(a.q)}</span>
+    <h3 style="margin:10px 0 4px">${h(a.cliente)}${a.valor ? ' · ' + brl(a.valor) : ''}${a.setup ? ' + setup ' + h(a.setup) : ''}</h3>
+    <p style="color:var(--mu);margin:0 0 10px;font-size:13px">O que foi aprovado e precisa ser desenvolvido:</p>
+    ${a.servicos.map(s => `<div style="padding:8px 0;border-top:1px solid var(--ln)"><b>${h(s.nome)}</b>${s.pecas.length ? `<ul style="margin:6px 0 0 18px;padding:0;color:var(--mu)">${s.pecas.map(x => `<li>${h(x)}</li>`).join('')}</ul>` : ''}</div>`).join('')}
+    ${a.pag ? `<p style="color:var(--mu);font-size:12.5px;margin:10px 0 0;white-space:pre-line">${h(a.pag)}</p>` : ''}</div>`;
+}
+function seletorProps(sel, info, aoEscolher) {
+  propostasHub().then(L => {
+    sel.innerHTML = '<option value="">Nenhum</option>' + L.map((r, i) => `<option value="${i}">${h(rotuloProp(r))}</option>`).join('');
+    sel.onchange = () => { const r = L[sel.value]; info.innerHTML = r ? caixaAprovado(propostaDoOrcamento(r).aprovado) : ''; aoEscolher(r || null); };
+  }).catch(e => { sel.innerHTML = '<option value="">' + h(e.message) + '</option>'; sel.disabled = true; });
+}
+
 function novoAtendimento() {
   const m = document.createElement('div'); m.className = 'mod';
   m.innerHTML = `<div class="gav"><button class="x" aria-label="Fechar">×</button><span class="tag">Cadastro manual</span><h1 style="font-size:26px">Novo atendimento</h1>
     <p style="color:var(--mu)">Para quem chamou direto no WhatsApp. Gera o link do cliente na hora.</p>
+    <label class="f">Orçamento aprovado (histórico de Propostas)<select class="campo" id="nProp"><option value="">Carregando propostas…</option></select></label><div id="nPropInfo" style="margin-top:10px"></div>
     ${iaZona()}<div id="nExtra" style="color:var(--mu);font-size:12.5px;margin:6px 0 4px"></div>
     <div class="g2"><label class="f">Nome<input class="campo" id="nNome"></label><label class="f">Empresa<input class="campo" id="nEmp"></label><label class="f">WhatsApp<input class="campo" id="nZap" placeholder="12 99999-9999"></label><label class="f">E-mail<input class="campo" id="nMail"></label></div>
     <h3 style="margin-top:16px">Serviços</h3><div class="chips">${ATD.SERVICOS.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" style="margin-right:6px">${h(s.nome)}</label>`).join('')}</div>
@@ -628,6 +685,11 @@ function novoAtendimento() {
     <label class="f" style="margin-top:14px">Mais informações<textarea class="campo" id="nInfo" rows="4" placeholder="O que o cliente pediu, contexto, prazos, combinados..."></textarea></label>
     <button class="btn" style="margin-top:18px" id="nCriar">Criar e abrir</button></div>`;
   document.body.appendChild(m); $('.x', m).onclick = () => m.remove();
+  let PROP = null;
+  seletorProps($('#nProp', m), $('#nPropInfo', m), r => { PROP = r; if (!r) return; const e = r.e;
+    const pre = (id, v) => { if (v && !$(id).value.trim()) { $(id).value = v; marcar($(id)); } };
+    pre('#nNome', e.resp || e.cliente); if (e.resp) pre('#nEmp', e.cliente); pre('#nZap', e.zap);
+    if (resumoProp(e).some(s => /registro/i.test(s.nome))) $$('input[type=checkbox]', m).forEach(x => { if (x.value === 'registro') x.checked = true; }); });
   let extra = {}; const mapa = { nome: '#nNome', empresa: '#nEmp', whatsapp: '#nZap', email: '#nMail' };
   ligarIA(m, camposCadastro(), r => {
     if (!r.nome && (r.responsavel || r.proprietario)) r.nome = r.responsavel || r.proprietario;
@@ -640,6 +702,7 @@ function novoAtendimento() {
   $('#nCriar').onclick = async () => { const sv = $$('input[type=checkbox]:checked', m).map(x => x.value); if (!$('#nNome').value.trim() || !sv.length) return toast('Nome e pelo menos um serviço.');
     const so = sv.length === 1 && sv[0] === 'registro', et = $('#nEt').value;
     const r = await api('criar', { nome: $('#nNome').value.trim(), empresa: $('#nEmp').value.trim(), whatsapp: $('#nZap').value, email: $('#nMail').value.trim(), servicos: sv, etapa: so ? '' : et });
+    if (PROP) { const pr = propostaDoOrcamento(PROP); await api('salvar', { id: r.id, proposta: pr }); }
     const info = $('#nInfo').value.trim();
     if (Object.keys(extra).length || info) { const cid = (await api('tudo')).projetos.find(x => x.id === r.id).clienteId; const o = { clienteId: cid, dados: extra }; if (info) o.obs = info; await api('cliente', o); }
     m.remove(); await carregar(); abrir(r.id, so ? 'registro' : et === '' ? 'proposta' : 'resumo'); };

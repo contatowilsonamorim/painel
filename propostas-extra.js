@@ -20,6 +20,17 @@
     }
   } catch (e) {}
 
+  // Resumo legível (serviços e peças) guardado com cada proposta: o Atendimento mostra o que foi aprovado.
+  const resumoDe = e => { const c = (typeof CAT !== 'undefined' && CAT[e.m === 'emp' ? 'emp' : 'min']) || [];
+    return (e.c || []).filter(i => c[i]).map(i => ({ nome: c[i][0], pecas: e.pc && e.pc[i] ? e.pc[i].filter(x => x[1]).map(x => x[0]) : (c[i][3] || []) }))
+      .concat((e.x || []).filter(x => x[0]).map(x => ({ nome: x[0], pecas: x[1] ? [x[1]] : [] }))); };
+  const gerarBt = q('#gerar');
+  if (gerarBt) gerarBt.addEventListener('click', () => setTimeout(() => { try {
+    if (!REC.length || REC[0].e.resumo) return;
+    REC.forEach(r => { if (!r.e.resumo) r.e.resumo = resumoDe(r.e); });
+    papi('kvGravar', { k: 'propostas', v: JSON.stringify(REC) }).catch(() => {});
+  } catch (e) {} }, 2500));
+
   // 3. Botão Enviar via WhatsApp na prévia
   const pdf = q('#pdf'); if (!pdf) return;
   const bt = document.createElement('button');
@@ -59,7 +70,9 @@
   bt.onclick = async () => {
     const os = VENDO !== 'p', cli = (ATUAL && ATUAL.cliente) || q('#cliente').value.trim() || 'Cliente';
     const pessoa = (q('#resp').value.trim() || cli).split(' ')[0];
-    const nomeArq = (os ? 'Ordem de Serviço - ' : 'Proposta - ') + cli.replace(/[^\p{L}\p{N} .-]/gu, '').trim() + '.pdf';
+    // Nome do arquivo só com letras sem acento: WhatsApp e Windows trocam "ç" e acentos por símbolos estranhos.
+    const limpo = t => String(t).normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^A-Za-z0-9 .-]/g, '').replace(/\s+/g, ' ').trim();
+    const nomeArq = (os ? 'Ordem de Servico - ' : 'Proposta - ') + (limpo(cli) || 'Cliente') + '.pdf';
     const texto = os
       ? 'Olá, ' + pessoa + '! Segue a Ordem de Serviço para a sua autorização. No próprio documento há o botão para autorizar pelo WhatsApp.'
       : 'Olá, ' + pessoa + '! Segue a proposta da Wilson Amorim | Comunicação Estratégica. Fico à disposição para qualquer dúvida.';

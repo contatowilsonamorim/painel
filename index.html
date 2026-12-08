@@ -570,7 +570,7 @@ async function telaFerramenta(nome, titulo) {
   try { if (!FER[nome]) FER[nome] = (await api('ferramenta', { nome })).html; } catch (e) { return casca(titulo, '<p>' + h(e.message) + '</p>', 1); }
   casca(titulo, '<iframe id="fer" class="frame" allow="web-share; clipboard-write" title="' + h(titulo) + '"></iframe>');
   const extra = { propostas: 'propostas-extra.js' }[nome];
-  $('#fer').srcdoc = extra ? FER[nome].replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script charset="utf-8" src="' + new URL(extra, location.href).href + '?v=1"><\/script></body>') : FER[nome];
+  $('#fer').srcdoc = extra ? FER[nome].replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script charset="utf-8" src="' + new URL(extra, location.href).href + '?v=3"><\/script></body>') : FER[nome];
 }
 
 function rota() {
