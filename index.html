@@ -203,13 +203,13 @@ const ICO = {
   vivo: 'M12 12h.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8'
 };
 const svg = (k, n = 30) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"></path></svg>`;
-const FERR = [['pauta', 'Pauta', 1], ['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['atendimento', 'Atendimento (avulsos)', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
+const FERR = [['pauta', 'Pauta', 1], ['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['atendimento', 'Atendimento (avulsos)', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
   ['kit', 'Kit da marca', 1], ['apres', 'Apresentação da marca', 1], ['ebook', 'Vídeo Ebook', 1], ['cal', 'Calendário editorial'], ['rel', 'Relatórios', 1], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
 
 const MARCA = n => `<svg width="${n}" height="${Math.round(n * .825)}" viewBox="179.348 221.754 36.457 30.074" fill="currentColor" aria-hidden="true"><path d="M 185.472656 237.976562 L 188.535156 229.867188 L 191.597656 221.753906 L 179.347656 221.753906 L 182.410156 229.867188 Z M 197.574219 235.605469 L 200.636719 243.71875 L 203.703125 251.828125 L 191.449219 251.828125 L 194.511719 243.71875 Z M 209.679688 237.976562 L 212.742188 229.867188 L 215.804688 221.753906 L 203.554688 221.753906 L 206.617188 229.867188 Z M 209.679688 237.976562 "></path></svg>`;
 const LOGO = w => `<img src="logo.svg" width="${w}" alt="Wilson Amorim - Comunicação Estratégica" style="display:block;filter:invert(1)">`;
 const FRASE = 'Deus é o meu pastor, protetor e provedor!';
-const NAV = [['', 'home', 'Início'], ['pauta', 'pauta', 'Pauta'], ['pedidos', 'pedidos', 'Pedidos'], ['dados', 'dados', 'Dados dos clientes'], ['acervo', 'acervo', 'Buscador do acervo'], ['atendimento', 'atendimento', 'Atendimento'], ['ebook', 'ebook', 'Vídeo Ebook'], ['rel', 'rel', 'Relatórios'], ['avisos', 'avisos', 'Avisos']];
+const NAV = [['', 'home', 'Início'], ['pauta', 'pauta', 'Pauta'], ['pedidos', 'pedidos', 'Pedidos'], ['dados', 'dados', 'Dados dos clientes'], ['acervo', 'acervo', 'Buscador do acervo'], ['atendimento', 'atendimento', 'Atendimento'], ['propostas', 'propostas', 'Propostas'], ['ebook', 'ebook', 'Vídeo Ebook'], ['rel', 'rel', 'Relatórios'], ['avisos', 'avisos', 'Avisos']];
 function relogio() {
   const d = new Date(), e = $('#rl'), f = $('#rd');
   if (e) e.textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
