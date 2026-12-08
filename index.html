@@ -587,6 +587,8 @@ function desenhaPub() {
     ${!PUB.conectado ? conectar : `<section class="faixa grid" style="gap:16px">
       <div><h2 style="margin:0 0 10px">1. Onde publicar</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px" id="pubContas">${MV.map(conta).join('') || '<p class="muted">Nenhuma conta escolhida.</p>'}</div>
         <button class="btn g s" id="pubVis" style="margin-top:10px">Escolher contas (${MV.length} de ${marcasPub().length})</button></div>
+      <div><h2 style="margin:0 0 10px">LinkedIn</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px">${(PUB.li ? PUB.li.contas : []).map(c => `<div class="kc"><label class="row" style="flex-direction:row;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-li="${h(c.id)}" ${c.dias < 0 ? 'disabled' : ''}>${c.foto ? `<img src="${h(c.foto)}" alt="" width="34" height="34" style="border-radius:50%">` : ''}<span><b>${h(c.nome)}</b><br><small class="${c.dias < 7 ? '' : 'muted'}" style="${c.dias < 7 ? 'color:var(--rd)' : ''}">${c.dias < 0 ? 'Acesso vencido: reconecte' : 'Perfil · renovar em ' + c.dias + ' dias'}</small></span></label></div>`).join('') || '<p class="muted" style="margin:0">Nenhum perfil conectado.</p>'}</div>
+        <button class="btn g s" id="pubLi" style="margin-top:10px">${PUB.li && PUB.li.configurado ? 'Conectar perfis do LinkedIn' : 'Configurar LinkedIn'}</button></div>
       <div><h2 style="margin:0 0 10px">2. Formato</h2><div class="chips">${PUBTIPOS.map(([k, n, d]) => `<button class="chip ${PUBT === k ? 'on' : ''}" data-pt="${k}">${n} <span class="muted" style="font-weight:400">· ${d}</span></button>`).join('')}</div></div>
       <div><h2 style="margin:0 0 10px">3. ${PUBT === 'carrossel' ? 'Imagens (na ordem)' : 'Imagem'}</h2>
         <label class="btn g" style="flex-direction:row;cursor:pointer">Escolher ${PUBT === 'carrossel' ? 'imagens' : 'imagem'}<input type="file" id="pubArq" accept="image/*" ${PUBT === 'carrossel' ? 'multiple' : ''} hidden></label>
@@ -602,7 +604,7 @@ function desenhaPub() {
       <div class="row" style="gap:8px">${p.status !== 'Publicado' ? `<button class="btn g s" data-px="${h(p.id)}">Excluir</button>` : ''}${/Erro|Parcial/.test(p.status) ? `<button class="btn s" data-pr="${h(p.id)}">Tentar de novo</button>` : ''}</div></div>`).join('') || '<p class="muted">Nada publicado ainda.</p>'}</div>`, 1);
   const con = $('#pubCon'); if (con) con.onclick = conectarMeta;
   if (!PUB.conectado) return;
-  $('#pubVis').onclick = escolherContas;
+  $('#pubVis').onclick = escolherContas; $('#pubLi').onclick = configLinkedin;
   const leg = $('#pubLeg'); if (leg) { const n = () => { $('#pubN').textContent = leg.value.length + '/2200'; desenhaPub.leg = leg.value; }; leg.oninput = n; n(); }
   document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PUBT = b.dataset.pt; if (PUBT !== 'carrossel') PUBM = PUBM.slice(0, 1); desenhaPub(); });
   document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { PUBM.splice(+b.dataset.pm, 1); desenhaPub(); });
@@ -613,6 +615,9 @@ function desenhaPub() {
     const marcadas = [...document.querySelectorAll('[data-mc]:checked')].map(x => x.dataset.mc), contas = [];
     marcadas.forEach(mid => { const ig = document.querySelector(`[data-ig][data-m="${mid}"]`), fb = document.querySelector(`[data-fb][data-m="${mid}"]`);
       if (ig && ig.checked) contas.push(ig.dataset.ig); if (fb && fb.checked) contas.push(fb.dataset.fb); });
+    const lis = [...document.querySelectorAll('[data-li]:checked')].map(x => x.dataset.li);
+    if (lis.length && PUBT === 'story') return toast('LinkedIn não tem story. Desmarque o LinkedIn ou escolha Post/Carrossel.');
+    contas.push(...lis);
     if (!contas.length) return toast('Marque a conta e pelo menos Instagram ou Facebook.');
     if (!PUBM.length) return toast('Escolha a imagem.');
     if (PUBT === 'carrossel' && PUBM.length < 2) return toast('Carrossel precisa de pelo menos 2 imagens.');
@@ -624,6 +629,22 @@ function desenhaPub() {
       PUBM = []; desenhaPub.leg = ''; desenhaPub(); toast($('#pubQ') && PUB.lista[0] && PUB.lista[0].status === 'Agendado' ? 'Agendado.' : 'Pronto. Veja o resultado abaixo.');
     } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Publicar'; }
   };
+}
+function configLinkedin() {
+  const L = PUB.li || {};
+  const m = modal(`${tit('LinkedIn')}
+    <p class="muted" style="margin:0">Cada perfil autoriza uma vez pelo link. O LinkedIn pede renovação a cada 60 dias: é só abrir o link de novo.</p>
+    <label>Client ID<input type="text" id="lId" value="${h(L.clientId || '')}" autocomplete="off"></label>
+    <label>Client Secret<input type="password" id="lSec" autocomplete="off" placeholder="${L.configurado ? 'já salvo (preencha só para trocar)' : ''}"></label>
+    <label>URL de redirecionamento <small class="muted" style="font-weight:400">cole no app do LinkedIn, em Auth</small><input type="text" id="lRed" value="${h(L.redirect || '')}" readonly></label>
+    <div class="row" style="flex-wrap:wrap"><button class="btn" id="lMeu">Salvar e conectar meu LinkedIn</button><button class="btn g" id="lOutro">Copiar link para outra pessoa</button><button class="btn g" id="lX">Fechar</button></div>
+    ${(L.contas || []).length ? `<div class="grid" style="gap:6px">${L.contas.map(c => `<div class="row sp"><span>${h(c.nome)} <small class="muted">· ${c.dias < 0 ? 'vencido' : c.dias + ' dias'}</small></span><button class="btn g s" data-lr="${h(c.id)}">Remover</button></div>`).join('')}</div>` : ''}`);
+  $('#lX', m).onclick = () => m.remove();
+  $('#lRed', m).onclick = () => { navigator.clipboard && navigator.clipboard.writeText($('#lRed', m).value); toast('URL copiada.'); };
+  const salvar = async () => { if ($('#lId', m).value.trim() !== (L.clientId || '') || $('#lSec', m).value.trim()) PUB = await api('pubLiConfig', { clientId: $('#lId', m).value, clientSecret: $('#lSec', m).value }); return api('pubLiLink'); };
+  $('#lMeu', m).onclick = async () => { try { const r = await salvar(); window.open(r.url, '_blank'); toast('Autorize no LinkedIn e depois atualize esta tela.'); } catch (e) { toast(e.message); } };
+  $('#lOutro', m).onclick = async () => { try { const r = await salvar(); await navigator.clipboard.writeText(r.url); toast('Link copiado. Vale 7 dias, envie para a pessoa abrir e autorizar.'); } catch (e) { toast(e.message); } };
+  m.querySelectorAll('[data-lr]').forEach(b => b.onclick = async () => { try { PUB = await api('pubLiRemover', { id: b.dataset.lr }); m.remove(); desenhaPub(); } catch (e) { toast(e.message); } });
 }
 function conectarMeta() {
   const m = modal(`${tit('Conectar a Meta')}
