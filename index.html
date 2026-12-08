@@ -294,37 +294,34 @@ async function pautaAcao(acao, d, ok) {
 function pautaStatus(i, st) {
   const ant = i.status; i.status = st; if (st === FEITO) feitos.add(i);
   desenhaPauta(); toast(st === FEITO ? 'Concluído: ' + i.titulo : i.titulo + ': ' + st);
-  api('pautaStatus', { id: i.id, origem: i.origem, titulo: i.titulo, status: st }).then(r => { PAU = r; if ($('.quadro')) desenhaPauta(); })
+  api('pautaStatus', { id: i.id, origem: i.origem, titulo: i.titulo, status: st, clienteId: i.clienteId || '', cliente: i.cliente || '', data: i.data || '' }).then(r => { PAU = r; if ($('.quadro')) desenhaPauta(); })
     .catch(e => { if (!CHAVE) return; i.status = ant; if (st === FEITO) mem.set('pautaFeitos', JSON.stringify({ dia: PAU.hoje, itens: feitos.ler().filter(x => x.id !== i.id) })); toast('Não gravou: ' + e.message); desenhaPauta(); });
 }
 /* ABRIR: o pedido dentro do Hub, com tudo o que veio dele. */
-const ehUrl = v => /^https?:\/\//i.test(String(v || '').trim()), ehImg = v => /\.(png|jpe?g|gif|webp|svg)(\?|$)/i.test(v) || /googleusercontent\.com|drive\.google\.com\/(thumbnail|uc)/i.test(v);
-const ROTULO = { descricao: 'Descrição', desc: 'Descrição', briefing: 'Briefing', texto: 'Texto', obs: 'Observações', observacoes: 'Observações', solicitante: 'Solicitante', formato: 'Formato', formatos: 'Formatos', prazo: 'Prazo', links: 'Links', anexos: 'Arquivos', arquivos: 'Arquivos', imagens: 'Imagens de referência', referencias: 'Referências', logos: 'Logos', respostas: 'Briefing' };
-const OCULTO = ['id', 'origem', 'titulo', 'cliente', 'clienteId', 'servico', 'data', 'status', 'trello', 'pasta', 'frila', 'rm', 'idx'];
+const DET = {};
 function abrirItem(i) {
-  const imgs = [], lks = [];
-  const val = v => {
-    if (v == null || v === '') return '';
-    if (Array.isArray(v)) return v.map(val).filter(Boolean).join('\n');
-    if (typeof v === 'object') { const u = v.url || v.link || v.href; if (u) { (ehImg(u) || /^image\//.test(v.mimeType || v.tipo || '') ? imgs : lks).push({ url: u, nome: v.nome || v.name || v.rotulo || '' }); return ''; }
-      return Object.keys(v).map(k => { const x = val(v[k]); return x ? (ROTULO[k] || k) + ': ' + x : ''; }).filter(Boolean).join('\n'); }
-    const t = String(v); if (ehUrl(t)) { (ehImg(t) ? imgs : lks).push({ url: t.trim(), nome: '' }); return ''; }
-    return t;
-  };
-  const campos = Object.keys(i).filter(k => OCULTO.indexOf(k) < 0).map(k => [ROTULO[k] || k[0].toUpperCase() + k.slice(1), val(i[k])]).filter(c => c[1]);
-  const linkfy = t => h(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
   const feito = i.status === FEITO;
-  const m = modal(`<div><span class="muted" style="font-size:12px">${h([i.cliente, i.servico].filter(Boolean).join(' · '))}</span>${tit(i.titulo)}</div>
-    <dl class="det" style="margin:0">
-      <div class="row" style="gap:10px;flex-wrap:wrap"><span class="tag ${feito ? 'tago' : ''}">${h(feito ? 'Concluído' : i.status || 'Sem status')}</span>${i.data ? `<span class="tag" style="color:var(--tx)">${h(br(i.data))}</span>` : ''}</div>
-      ${campos.map(([n, v]) => `<div><dt>${h(n)}</dt><dd>${linkfy(v)}</dd></div>`).join('')}
-      ${imgs.length ? `<div><dt>Imagens</dt><dd class="thumbs" style="white-space:normal">${imgs.map(x => `<a href="${h(x.url)}" target="_blank" rel="noopener"><img src="${h(x.url)}" alt="${h(x.nome)}" loading="lazy"></a>`).join('')}</dd></div>` : ''}
-      ${lks.length ? `<div><dt>Links e arquivos</dt><dd style="display:flex;flex-direction:column;gap:6px;white-space:normal">${lks.map(x => `<a href="${h(x.url)}" target="_blank" rel="noopener">${h(x.nome || x.url)} ↗</a>`).join('')}</dd></div>` : ''}
-      ${!campos.length && !imgs.length && !lks.length ? '<p class="muted" style="margin:0">Este pedido ainda não trouxe briefing para o Hub. Os detalhes estão no card do Trello.</p>' : ''}
-    </dl>
-    <div class="row" style="gap:10px;flex-wrap:wrap">${i.pasta ? `<a class="btn g" href="${h(i.pasta)}" target="_blank" rel="noopener">Briefing e arquivos ↗</a>` : ''}${i.trello ? `<a class="btn g" href="${h(i.trello)}" target="_blank" rel="noopener">Abrir no Trello ↗</a>` : ''}</div>`);
+  const linkfy = t => h(t).replace(/https?:\/\/[^\s<]+/g, u => `<a href="${u}" target="_blank" rel="noopener">${u}</a>`);
+  const m = modal(`<div style="padding-right:40px"><span class="muted" style="font-size:12px">${h([i.cliente, i.servico].filter(Boolean).join(' · '))}</span>${tit(i.titulo)}</div>
+    <div class="row" style="gap:10px;flex-wrap:wrap"><span class="tag ${feito ? 'tago' : ''}">${h(feito ? 'Concluído' : i.status || 'Sem status')}</span>${i.data ? `<span class="tag" style="color:var(--tx)">${h(br(i.data))}</span>` : ''}${i.solicitante ? `<span class="tag" style="color:var(--tx)">${h(i.solicitante)}</span>` : ''}</div>
+    <div id="detc">${DET[i.id] ? '' : espera()}</div>
+    <div class="row" style="gap:10px;flex-wrap:wrap">${i.pasta ? `<a class="btn g" href="${h(i.pasta)}" target="_blank" rel="noopener">Pasta do briefing ↗</a>` : ''}${i.trello ? `<a class="btn g" href="${h(i.trello)}" target="_blank" rel="noopener">Abrir no Trello ↗</a>` : ''}</div>`);
   m.querySelector('.caixa').classList.add('lg');
   m.onclick = e => { if (e.target === m) m.remove(); };
+  const pinta = d => {
+    const el = m.querySelector('#detc'); if (!el) return;
+    const sec = (n, x) => x ? `<div><dt>${n}</dt><dd>${x}</dd></div>` : '';
+    const lista = l => l.map(x => `<a href="${h(x.url)}" target="_blank" rel="noopener">${h(x.nome || x.url)} ↗</a>`).join('');
+    const corpo = sec('Briefing', d.texto ? linkfy(d.texto) : '')
+      + (d.checklists || []).map(c => sec(h(c.nome || 'Checklist'), c.itens.map(t => `${t.ok ? '☑' : '☐'} ${h(t.t)}`).join('\n'))).join('')
+      + (d.imagens && d.imagens.length ? `<div><dt>Imagens e referências</dt><dd class="thumbs" style="white-space:normal">${d.imagens.map(x => `<a href="${h(x.url)}" target="_blank" rel="noopener" title="${h(x.nome)}"><img src="${h(x.src)}" alt="${h(x.nome)}"></a>`).join('')}</dd></div>` : '')
+      + (d.arquivos && d.arquivos.length ? `<div><dt>Arquivos</dt><dd style="display:flex;flex-direction:column;gap:6px;white-space:normal">${lista(d.arquivos)}</dd></div>` : '')
+      + (d.links && d.links.length ? `<div><dt>Links</dt><dd style="display:flex;flex-direction:column;gap:6px;white-space:normal">${lista(d.links)}</dd></div>` : '');
+    el.innerHTML = `<dl class="det" style="margin:0">${corpo || `<p class="muted" style="margin:0">${h(d.erro || 'Este pedido não tem briefing, arquivos nem referências.')}</p>`}</dl>`;
+  };
+  if (DET[i.id]) return pinta(DET[i.id]);
+  api('pautaDetalhe', { id: i.id, origem: i.origem }).then(d => { DET[i.id] = d; pinta(d); })
+    .catch(e => pinta({ erro: /inválid|desconhecid|Ação/i.test(e.message) ? 'Para ver o briefing aqui, atualize o servidor do Hub (Agência API). Por enquanto, os detalhes estão no Trello.' : e.message }));
 }
 function desenhaPauta() {
   const hj = PAU.hoje, am = somaDia(hj, 1), sem = somaDia(hj, 7);
