@@ -405,7 +405,7 @@ function tabDados(p, el) {
   el.innerHTML = `<div class="box">${iaZona()}<div class="g2" style="margin-top:12px"><label class="f">Nome<input class="campo" data-c="nome" value="${h(c.nome)}"></label><label class="f">Empresa<input class="campo" data-c="empresa" value="${h(c.empresa)}"></label>
     <label class="f">WhatsApp<input class="campo" data-c="whatsapp" value="${h(c.whatsapp)}"></label><label class="f">E-mail<input class="campo" data-c="email" value="${h(c.email)}"></label></div>
     <h3 style="margin-top:18px">Dados da ordem de serviço${servs(p).includes('registro') ? ' e do titular' : ''}</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
-    <label class="f" style="margin-top:12px">Observações internas<textarea class="campo" data-c="obs">${h(c.obs || '')}</textarea></label>
+    <label class="f" style="margin-top:12px">Mais informações<textarea class="campo" data-c="obs" rows="4">${h(c.obs || '')}</textarea></label>
     <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button></div></div>`;
   ligarIA($('.box', el), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, el); if (i && (!i.value.trim() || ['razao', 'endereco'].includes(k))) { i.value = r[k]; marcar(i); } }); });
   $('#dSalvar').onclick = async () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', el).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', el).forEach(x => o.dados[x.dataset.o] = x.value.trim());
@@ -623,6 +623,7 @@ function novoAtendimento() {
     <div class="g2"><label class="f">Nome<input class="campo" id="nNome"></label><label class="f">Empresa<input class="campo" id="nEmp"></label><label class="f">WhatsApp<input class="campo" id="nZap" placeholder="12 99999-9999"></label><label class="f">E-mail<input class="campo" id="nMail"></label></div>
     <h3 style="margin-top:16px">Serviços</h3><div class="chips">${ATD.SERVICOS.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" style="margin-right:6px">${h(s.nome)}</label>`).join('')}</div>
     <label class="f" style="margin-top:14px">Começar na etapa<select class="campo" id="nEt"><option value="">Orçamento</option><option value="proposta">Proposta</option><option value="os">Ordem de serviço (já aprovado)</option><option value="briefing">Briefing (já pago)</option></select></label>
+    <label class="f" style="margin-top:14px">Mais informações<textarea class="campo" id="nInfo" rows="4" placeholder="O que o cliente pediu, contexto, prazos, combinados..."></textarea></label>
     <button class="btn" style="margin-top:18px" id="nCriar">Criar e abrir</button></div>`;
   document.body.appendChild(m); $('.x', m).onclick = () => m.remove();
   let extra = {}; const mapa = { nome: '#nNome', empresa: '#nEmp', whatsapp: '#nZap', email: '#nMail' };
@@ -637,7 +638,8 @@ function novoAtendimento() {
   $('#nCriar').onclick = async () => { const sv = $$('input[type=checkbox]:checked', m).map(x => x.value); if (!$('#nNome').value.trim() || !sv.length) return toast('Nome e pelo menos um serviço.');
     const so = sv.length === 1 && sv[0] === 'registro', et = $('#nEt').value;
     const r = await api('criar', { nome: $('#nNome').value.trim(), empresa: $('#nEmp').value.trim(), whatsapp: $('#nZap').value, email: $('#nMail').value.trim(), servicos: sv, etapa: so ? '' : et });
-    if (Object.keys(extra).length) { const cid = (await api('tudo')).projetos.find(x => x.id === r.id).clienteId; await api('cliente', { clienteId: cid, dados: extra }); }
+    const info = $('#nInfo').value.trim();
+    if (Object.keys(extra).length || info) { const cid = (await api('tudo')).projetos.find(x => x.id === r.id).clienteId; const o = { clienteId: cid, dados: extra }; if (info) o.obs = info; await api('cliente', o); }
     m.remove(); await carregar(); abrir(r.id, so ? 'registro' : et === '' ? 'proposta' : 'resumo'); };
 }
 
