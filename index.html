@@ -143,7 +143,7 @@ label{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;
 .acts button:hover{color:var(--tx);border-color:#3A3A3A}
 .acts button{font-size:11px}.acts button.on{color:var(--tx);border-color:#3A3A3A;cursor:default}.acts button.on::before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--or);margin-right:6px;vertical-align:1px}
 .acts .ok{border-color:var(--or);color:var(--or);font-weight:700;background:transparent}.acts .ok:hover{background:rgba(242,107,29,.1);color:var(--or2);border-color:var(--or2)}.acts button:disabled{opacity:.5;cursor:wait}
-.kc{cursor:pointer}.kc.feito{border-color:rgba(242,107,29,.5)!important;background:rgba(242,107,29,.07)!important}.kc.feito b{color:#CFCFCF}
+.kc{cursor:pointer}.kc[draggable=true]{cursor:grab}.kc.arr{opacity:.35}.ph{height:64px;border:1px dashed rgba(242,107,29,.6);border-radius:10px;background:rgba(242,107,29,.05);flex-shrink:0}.col.alvo{border-color:rgba(242,107,29,.35)}.kc.feito{border-color:rgba(242,107,29,.5)!important;background:rgba(242,107,29,.07)!important}.kc.feito b{color:#CFCFCF}
 .tago{background:rgba(242,107,29,.1);border-color:rgba(242,107,29,.4);color:var(--or)}
 .lks{display:flex;gap:14px;font-size:12px;font-weight:600;flex-wrap:wrap}.lks button{border:0;background:none;padding:0;color:var(--or);font:inherit;cursor:pointer}.lks button:hover,.lks a:hover{color:var(--or2)}
 .det{display:flex;flex-direction:column;gap:14px}.det dt{font-size:11px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mu);margin-bottom:4px}.det dd{margin:0;font-size:14px;line-height:1.55;white-space:pre-wrap;word-break:break-word}.det dd a{color:var(--or)}
@@ -325,7 +325,7 @@ function abrirItem(i) {
 }
 function desenhaPauta() {
   const hj = PAU.hoje, am = somaDia(hj, 1), sem = somaDia(hj, 7);
-  const frila = i => !!i.frila || (i.origem === 'avulso' && !i.clienteId);
+  const frila = i => i.frila != null ? !!i.frila : (i.origem === 'avulso' && !i.clienteId);
   const ids = {}; PAU.itens.forEach(i => ids[i.id] = 1);
   const todos = PAU.itens.concat(feitos.ler().filter(i => !ids[i.id]));
   PL = todos.filter(i => !PFIL || i.clienteId === PFIL);
@@ -335,7 +335,7 @@ function desenhaPauta() {
     ['Depois', i => !frila(i) && i.data > sem, somaDia(hj, 8)], ['Sem data', i => !frila(i) && !i.data, '']];
   const card = i => {
     const k = PL.indexOf(i), f = fe(i), pr = i.status === PROD, atr = !f && i.data && i.data < hj;
-    return `<div class="kc ${atr ? 'atr' : ''} ${f ? 'feito' : ''}" data-ab="${k}" tabindex="0">
+    return `<div class="kc ${atr ? 'atr' : ''} ${f ? 'feito' : ''}" data-ab="${k}" tabindex="0" ${f ? '' : 'draggable="true"'}>
       <span class="muted">${atr ? `<span class="tag tagr">Atrasado desde ${h(ddmm(i.data))}</span> ` : ''}${h([i.cliente, i.servico].filter(Boolean).join(' · '))}${!atr && i.data && i.data > am ? ' · ' + h(ddmm(i.data)) : ''}</span>
       <b>${h(i.titulo)}</b>
       <span class="lks"><button data-abre="${k}">Abrir</button>${i.trello ? `<a href="${h(i.trello)}" target="_blank" rel="noopener">Trello ↗</a>` : ''}</span>
@@ -343,9 +343,10 @@ function desenhaPauta() {
         : `<div class="acts" role="group" aria-label="Status"><button data-pr="${k}" class="${pr ? 'on' : ''}" aria-pressed="${pr}">Em produção</button><button class="ok" data-ok="${k}">Concluir</button></div>`}
       ${!f && i.origem !== 'pedido' && (i.origem !== 'trello' || i.rm) ? `<button class="rm" data-rm="${k}" aria-label="Excluir">×</button>` : ''}</div>`;
   };
-  const cols = C.map(([n, f, p]) => {
-    const l = PL.filter(f); if (p === 'atr' && !l.length) return '';
-    return `<section class="col ${p === 'atr' ? 'r' : ''}"><div class="ch"><h2>${n} <span>${l.length}</span></h2>${p !== 'atr' ? `<button class="mais" data-novo="${h(p)}" aria-label="Novo item em ${h(n)}">+</button>` : ''}</div>
+  const ord = (a, b) => (a.pos == null ? 1e15 : a.pos) - (b.pos == null ? 1e15 : b.pos);
+  const cols = C.map(([n, f, p], ci) => {
+    const l = PL.filter(f).sort(ord); if (p === 'atr' && !l.length) return '';
+    return `<section class="col ${p === 'atr' ? 'r' : ''}" data-ci="${ci}"><div class="ch"><h2>${n} <span>${l.length}</span></h2>${p !== 'atr' ? `<button class="mais" data-novo="${h(p)}" aria-label="Novo item em ${h(n)}">+</button>` : ''}</div>
       ${l.filter(i => !fe(i)).concat(l.filter(fe)).map(card).join('') || '<p class="muted" style="margin:4px 2px">Nada aqui.</p>'}</section>`;
   }).join('');
   casca('Pauta', `<div class="row sp"><h1>${(d => d[0].toUpperCase() + d.slice(1))(new Date(hj + 'T12:00:00').toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long' }))}</h1></div>
@@ -354,6 +355,7 @@ function desenhaPauta() {
     <div class="quadro">${cols}</div>`, 1);
   const q = $('.quadro'), fit = () => { if (document.body.contains(q)) q.style.height = Math.max(320, innerHeight - q.getBoundingClientRect().top - 12) + 'px'; };
   fit(); window.onresize = fit;
+  arrastar(C, frila, fe, ord);
   document.querySelectorAll('[data-novo]').forEach(b => b.onclick = () => novoItem(b.dataset.novo));
   document.querySelectorAll('[data-pf]').forEach(b => b.onclick = () => { PFIL = b.dataset.pf; desenhaPauta(); });
   document.querySelectorAll('[data-ab]').forEach(c => { c.onclick = e => { if (e.target.closest('button,a')) return; abrirItem(PL[c.dataset.ab]); }; c.onkeydown = e => { if (e.key === 'Enter' && e.target === c) abrirItem(PL[c.dataset.ab]); }; });
@@ -365,6 +367,41 @@ function desenhaPauta() {
     b.disabled = true; fn(PL[b.dataset.ok || b.dataset.rm]);
   });
   duplo('[data-rm]', 'Excluir?', i => pautaAcao('pautaExcluir', { id: i.id, origem: i.origem, titulo: i.titulo }, 'Excluído: ' + i.titulo));
+}
+/* Arrastar e soltar, como no Trello: muda a ordem e a coluna (data). Atrasados só aceita tirar. */
+function arrastar(C, frila, fe, ord) {
+  let arr = null, ph = document.createElement('div'); ph.className = 'ph';
+  const colDe = i => C.findIndex(c => c[1](i));
+  document.querySelectorAll('.kc[draggable=true]').forEach(c => {
+    c.ondragstart = e => { arr = PL[c.dataset.ab]; e.dataTransfer.effectAllowed = 'move'; try { e.dataTransfer.setData('text/plain', arr.titulo); } catch (x) {} setTimeout(() => c.classList.add('arr'), 0); };
+    c.ondragend = () => { c.classList.remove('arr'); ph.remove(); document.querySelectorAll('.col.alvo').forEach(x => x.classList.remove('alvo')); arr = null; };
+  });
+  document.querySelectorAll('.col[data-ci]').forEach(col => {
+    const ci = +col.dataset.ci; if (C[ci][2] === 'atr') return;
+    col.ondragover = e => {
+      if (!arr) return; e.preventDefault();
+      document.querySelectorAll('.col.alvo').forEach(x => x !== col && x.classList.remove('alvo')); col.classList.add('alvo');
+      const cards = [...col.querySelectorAll('.kc:not(.arr):not(.feito)')];
+      const antes = cards.find(k => { const r = k.getBoundingClientRect(); return e.clientY < r.top + r.height / 2; });
+      if (antes) col.insertBefore(ph, antes); else { const f = col.querySelector('.kc.feito'); f ? col.insertBefore(ph, f) : col.appendChild(ph); }
+      const vazio = col.querySelector('p.muted'); if (vazio) vazio.remove();
+    };
+    col.ondrop = e => {
+      e.preventDefault(); if (!arr) return;
+      const i = arr, de = colDe(i), alvo = C[ci][2];
+      if (!ph.parentNode) return;
+      const lista = [...col.children].filter(x => x === ph || (x.classList.contains('kc') && !x.classList.contains('feito') && !x.classList.contains('arr'))).map(x => x === ph ? i : PL[x.dataset.ab]);
+      ph.remove();
+      const mudou = de !== ci;
+      if (mudou) { if (alvo === 'frila') { i.frila = true; } else { i.frila = false; i.data = alvo; } }
+      lista.forEach((x, n) => x.pos = (n + 1) * 1024);
+      desenhaPauta();
+      if (mudou) toast(i.titulo + ' → ' + C[ci][0]);
+      api('pautaMover', { mov: { id: i.id, origem: i.origem, data: i.data || '', frila: !!i.frila, mudouColuna: mudou }, ordem: lista.map(x => ({ id: x.id, origem: x.origem })) })
+        .then(r => { PAU = r; if ($('.quadro')) desenhaPauta(); })
+        .catch(async e => { if (!CHAVE) return; toast(/desconhecid/i.test(e.message) ? 'Para mover cartões, atualize o servidor do Hub.' : 'Não gravou: ' + e.message); try { PAU = await api('pauta'); } catch (x) {} desenhaPauta(); });
+    };
+  });
 }
 function novoItem(p) {
   const fr = p === 'frila';
