@@ -196,6 +196,7 @@ const ICO = {
   rel: 'M4 20V4M4 20h16M8 16v-5M12 16V8M16 16v-3',
   fin: 'M3 7h16a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H3zM3 7l12-4v4M16 13h.01',
   avisos: 'M6 16v-5a6 6 0 0 1 12 0v5l2 2H4zM10 20a2 2 0 0 0 4 0',
+  publicador: 'M4 12l16-8-6 16-3-7zM11 13l9-9',
   pasta: 'M3 6h6l2 2h10v11H3z',
   home: 'M3 11l9-8 9 8M5 9.5V21h5v-6h4v6h5V9.5',
   atendimento: 'M21 12a8 8 0 0 1-11.6 7.1L4 20l1-5A8 8 0 1 1 21 12zM8.5 12h.01M12 12h.01M15.5 12h.01',
@@ -203,13 +204,13 @@ const ICO = {
   vivo: 'M12 12h.01M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M5.6 5.6a9 9 0 0 0 0 12.8M18.4 5.6a9 9 0 0 1 0 12.8'
 };
 const svg = (k, n = 30) => `<svg width="${n}" height="${n}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${ICO[k]}"></path></svg>`;
-const FERR = [['pauta', 'Pauta', 1], ['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['atendimento', 'Atendimento (avulsos)', 1], ['propostas', 'Propostas', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
+const FERR = [['pauta', 'Pauta', 1], ['pedidos', 'Pedidos', 1], ['dados', 'Dados dos clientes', 1], ['atendimento', 'Atendimento (avulsos)', 1], ['propostas', 'Propostas', 1], ['publicador', 'Publicador', 1], ['preco', 'Precificador', 1], ['contratos', 'Contratos', 1], ['acervo', 'Buscador do acervo', 1],
   ['kit', 'Kit da marca', 1], ['apres', 'Apresentação da marca', 1], ['ebook', 'Vídeo Ebook', 1], ['cal', 'Calendário editorial'], ['rel', 'Relatórios', 1], ['fin', 'Financeiro'], ['avisos', 'Avisos', 1]];
 
 const MARCA = n => `<svg width="${n}" height="${Math.round(n * .825)}" viewBox="179.348 221.754 36.457 30.074" fill="currentColor" aria-hidden="true"><path d="M 185.472656 237.976562 L 188.535156 229.867188 L 191.597656 221.753906 L 179.347656 221.753906 L 182.410156 229.867188 Z M 197.574219 235.605469 L 200.636719 243.71875 L 203.703125 251.828125 L 191.449219 251.828125 L 194.511719 243.71875 Z M 209.679688 237.976562 L 212.742188 229.867188 L 215.804688 221.753906 L 203.554688 221.753906 L 206.617188 229.867188 Z M 209.679688 237.976562 "></path></svg>`;
 const LOGO = w => `<img src="logo.svg" width="${w}" alt="Wilson Amorim - Comunicação Estratégica" style="display:block;filter:invert(1)">`;
 const FRASE = 'Deus é o meu pastor, protetor e provedor!';
-const NAV = [['', 'home', 'Início'], ['pauta', 'pauta', 'Pauta'], ['pedidos', 'pedidos', 'Pedidos'], ['dados', 'dados', 'Dados dos clientes'], ['acervo', 'acervo', 'Buscador do acervo'], ['atendimento', 'atendimento', 'Atendimento'], ['propostas', 'propostas', 'Propostas'], ['ebook', 'ebook', 'Vídeo Ebook'], ['rel', 'rel', 'Relatórios'], ['avisos', 'avisos', 'Avisos']];
+const NAV = [['', 'home', 'Início'], ['pauta', 'pauta', 'Pauta'], ['pedidos', 'pedidos', 'Pedidos'], ['dados', 'dados', 'Dados dos clientes'], ['acervo', 'acervo', 'Buscador do acervo'], ['atendimento', 'atendimento', 'Atendimento'], ['propostas', 'propostas', 'Propostas'], ['publicador', 'publicador', 'Publicador'], ['ebook', 'ebook', 'Vídeo Ebook'], ['rel', 'rel', 'Relatórios'], ['avisos', 'avisos', 'Avisos']];
 function relogio() {
   const d = new Date(), e = $('#rl'), f = $('#rd');
   if (e) e.textContent = d.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
@@ -544,6 +545,79 @@ async function telaAcervo(pre) {
 }
 
 /* ------------------------------- Avisos ------------------------------- */
+/* ----------------------------- Publicador ----------------------------- */
+let PUB = null, PUBM = [], PUBT = 'post';
+const PUBTIPOS = [['post', 'Post', '1080×1350 · feed'], ['carrossel', 'Carrossel', '2 a 10 imagens'], ['story', 'Story', '1080×1920']];
+async function telaPublicador() {
+  casca('Publicador', espera('Carregando contas…'), 1);
+  try { PUB = await api('pub'); } catch (e) { if (CHAVE) casca('Publicador', `<p>${h(e.message)}</p>`, 1); return; }
+  desenhaPub();
+}
+function jpeg(file) {
+  return new Promise((ok, erro) => { const im = new Image(), u = URL.createObjectURL(file);
+    im.onload = () => { const m = 1440, k = Math.min(1, m / Math.max(im.width, im.height)), c = document.createElement('canvas');
+      c.width = Math.round(im.width * k); c.height = Math.round(im.height * k); const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(im, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(u); ok({ b64: c.toDataURL('image/jpeg', 0.92), w: im.width, h: im.height }); };
+    im.onerror = () => erro(new Error('Arquivo de imagem inválido: ' + file.name)); im.src = u; });
+}
+function desenhaPub() {
+  const ST = { Publicado: 'ok', Agendado: '', Publicando: '', Parcial: 'r', Erro: 'r' };
+  const conta = c => `<label class="ck"><input type="checkbox" value="${h(c.id)}">${c.foto ? `<img src="${h(c.foto)}" alt="" width="26" height="26" style="border-radius:50%">` : ''}<span>${h(c.nome)}<br><small class="muted">${c.rede === 'instagram' ? 'Instagram' : 'Facebook'}${c.pagina ? ' · ' + h(c.pagina) : ''}</small></span></label>`;
+  const conectar = `<section class="faixa"><b style="font-size:15px">Conectar Instagram e Facebook</b>
+    <p class="muted" style="margin:6px 0 12px">Feito uma vez só. Depois as páginas e os Instagram que você administra aparecem aqui e não pedem código de novo.</p>
+    <button class="btn" id="pubCon">${PUB.conectado ? 'Reconectar' : 'Conectar a Meta'}</button></section>`;
+  casca('Publicador', `<div class="row sp"><h1>Publicador</h1>${PUB.conectado ? '<button class="btn g s" id="pubCon">Reconectar a Meta</button>' : ''}</div>
+    ${PUB.erro ? `<div class="faixa" role="alert"><b style="color:var(--rd)">${h(PUB.erro)}</b></div>` : ''}
+    ${!PUB.conectado ? conectar : `<section class="faixa grid" style="gap:16px">
+      <div><h2 style="margin:0 0 10px">1. Onde publicar</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px" id="pubContas">${PUB.contas.map(conta).join('') || '<p class="muted">Nenhuma página encontrada nesta conexão.</p>'}</div></div>
+      <div><h2 style="margin:0 0 10px">2. Formato</h2><div class="chips">${PUBTIPOS.map(([k, n, d]) => `<button class="chip ${PUBT === k ? 'on' : ''}" data-pt="${k}">${n} <span class="muted" style="font-weight:400">· ${d}</span></button>`).join('')}</div></div>
+      <div><h2 style="margin:0 0 10px">3. ${PUBT === 'carrossel' ? 'Imagens (na ordem)' : 'Imagem'}</h2>
+        <label class="btn g" style="flex-direction:row;cursor:pointer">Escolher ${PUBT === 'carrossel' ? 'imagens' : 'imagem'}<input type="file" id="pubArq" accept="image/*" ${PUBT === 'carrossel' ? 'multiple' : ''} hidden></label>
+        <div class="row" id="pubPrev" style="gap:8px;flex-wrap:wrap;margin-top:10px">${PUBM.map((m, i) => `<div style="position:relative"><img src="${m.b64}" alt="" style="height:110px;border-radius:8px;display:block"><button class="rm" data-pm="${i}" aria-label="Remover" style="position:absolute;top:4px;right:4px;background:#000a;color:#fff">×</button></div>`).join('')}</div></div>
+      ${PUBT !== 'story' ? `<label>4. Legenda<textarea id="pubLeg" rows="6" maxlength="2200" placeholder="Texto, hashtags e chamada.">${h(desenhaPub.leg || '')}</textarea><small class="muted" id="pubN"></small></label>` : '<p class="muted" style="margin:0">Story não leva legenda: o texto vai na própria arte.</p>'}
+      <label>${PUBT !== 'story' ? '5' : '4'}. Quando publicar <small class="muted" style="font-weight:400">vazio = agora · agendados saem em até 15 min do horário</small><input type="datetime-local" id="pubQ"></label>
+      <div><button class="btn" id="pubOk" style="min-height:54px;width:100%">Publicar</button></div></section>`}
+    <h2 style="margin:26px 0 12px">Últimas publicações</h2>
+    <div class="grid" style="gap:10px">${PUB.lista.map(p => `<div class="kc"><span class="muted">${h(p.tipo)} · ${h(p.quando)} · <span class="tag ${ST[p.status] === 'r' ? 'tagr' : ''}">${h(p.status)}</span></span>
+      <div class="row" style="gap:6px">${p.midias.slice(0, 6).map(u => `<img src="${h(u)}" alt="" style="height:60px;border-radius:6px">`).join('')}</div>
+      ${p.legenda ? `<small class="muted" style="white-space:pre-line">${h(p.legenda.slice(0, 160))}${p.legenda.length > 160 ? '…' : ''}</small>` : ''}
+      ${p.resultado ? `<small style="white-space:pre-line">${h(p.resultado).replace(/(https:\/\/\S+)/g, '<a href="$1" target="_blank" rel="noopener">$1</a>')}</small>` : ''}
+      <div class="row" style="gap:8px">${p.status !== 'Publicado' ? `<button class="btn g s" data-px="${h(p.id)}">Excluir</button>` : ''}${/Erro|Parcial/.test(p.status) ? `<button class="btn s" data-pr="${h(p.id)}">Tentar de novo</button>` : ''}</div></div>`).join('') || '<p class="muted">Nada publicado ainda.</p>'}</div>`, 1);
+  const con = $('#pubCon'); if (con) con.onclick = conectarMeta;
+  if (!PUB.conectado) return;
+  const leg = $('#pubLeg'); if (leg) { const n = () => { $('#pubN').textContent = leg.value.length + '/2200'; desenhaPub.leg = leg.value; }; leg.oninput = n; n(); }
+  document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PUBT = b.dataset.pt; if (PUBT !== 'carrossel') PUBM = PUBM.slice(0, 1); desenhaPub(); });
+  document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { PUBM.splice(+b.dataset.pm, 1); desenhaPub(); });
+  $('#pubArq').onchange = async e => { try { const n = [...e.target.files]; for (const f of n) PUBM.push(await jpeg(f)); if (PUBT !== 'carrossel') PUBM = PUBM.slice(-1); PUBM = PUBM.slice(0, 10); desenhaPub(); } catch (er) { toast(er.message); } };
+  document.querySelectorAll('[data-px]').forEach(b => b.onclick = async () => { if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = 'Confirma?'; return; } b.disabled = true; try { PUB = await api('pubExcluir', { id: b.dataset.px }); desenhaPub(); } catch (e) { toast(e.message); } });
+  document.querySelectorAll('[data-pr]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Publicando…'; try { PUB = await api('pubRepetir', { id: b.dataset.pr }); desenhaPub(); } catch (e) { toast(e.message); desenhaPub(); } });
+  $('#pubOk').onclick = async () => {
+    const contas = [...document.querySelectorAll('#pubContas input:checked')].map(x => x.value);
+    if (!contas.length) return toast('Marque onde publicar.');
+    if (!PUBM.length) return toast('Escolha a imagem.');
+    if (PUBT === 'carrossel' && PUBM.length < 2) return toast('Carrossel precisa de pelo menos 2 imagens.');
+    const b = $('#pubOk'); b.disabled = true;
+    try {
+      const ids = []; for (let i = 0; i < PUBM.length; i++) { b.textContent = 'Enviando imagem ' + (i + 1) + ' de ' + PUBM.length + '…'; ids.push((await api('pubUpload', { base64: PUBM[i].b64, nome: 'pub-' + Date.now() + '-' + i })).id); }
+      b.textContent = $('#pubQ').value ? 'Agendando…' : 'Publicando…';
+      PUB = await api('pubAgendar', { contas, tipo: PUBT, legenda: leg ? leg.value : '', midias: ids, quando: $('#pubQ').value });
+      PUBM = []; desenhaPub.leg = ''; desenhaPub(); toast($('#pubQ') && PUB.lista[0] && PUB.lista[0].status === 'Agendado' ? 'Agendado.' : 'Pronto. Veja o resultado abaixo.');
+    } catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Publicar'; }
+  };
+}
+function conectarMeta() {
+  const m = modal(`${tit('Conectar a Meta')}
+    <p class="muted" style="margin:0">Uma vez só. Siga o guia que eu te passei e cole aqui os três dados.</p>
+    <label>ID do app<input type="text" id="mApp" value="${h(PUB.appId || '')}" autocomplete="off"></label>
+    <label>Chave secreta do app<input type="password" id="mSec" autocomplete="off" placeholder="${PUB.appId ? 'já salva (preencha só para trocar)' : ''}"></label>
+    <label>Token do Explorador da Graph API<textarea id="mTok" rows="3"></textarea></label>
+    <div class="row"><button class="btn" id="mOk">Conectar</button><button class="btn g" id="mX">Cancelar</button></div>`);
+  $('#mX', m).onclick = () => m.remove();
+  $('#mOk', m).onclick = async () => { $('#mOk', m).disabled = true;
+    try { PUB = await api('pubConectar', { appId: $('#mApp', m).value, appSecret: $('#mSec', m).value, token: $('#mTok', m).value }); m.remove(); desenhaPub(); toast(PUB.contas.length + ' contas conectadas.'); }
+    catch (e) { toast(e.message); $('#mOk', m).disabled = false; } };
+}
+
 async function telaAvisos() {
   casca('Avisos', espera(), 1);
   try { INI = await api('inicio'); } catch (e) { return casca('Avisos', `<p>${h(e.message)}</p>`, 1); }
@@ -578,7 +652,7 @@ function rota() {
   if (!CHAVE) return telaLogin();
   const [, pag, arg] = location.hash.split('/');
   if (pag === 'atendimento') { location.href = 'atendimento/'; return; }
-  ({ ebook: telaEbook, pauta: telaPauta, pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
+  ({ publicador: telaPublicador, ebook: telaEbook, pauta: telaPauta, pedidos: telaPedidos, dados: () => telaDados(arg), avisos: telaAvisos, propostas: () => telaFerramenta('propostas', 'Propostas'), preco: () => telaFerramenta('precificador', 'Precificador'), contratos: () => telaFerramenta('contratos', 'Contratos'), rel: () => telaFerramenta('relatorios', 'Relatórios'), kit: () => telaAcervo('kit'), apres: () => telaAcervo('apresenta'), acervo: () => telaAcervo() }[pag] || telaInicio)();
 }
 window.onhashchange = rota; rota();
 if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
