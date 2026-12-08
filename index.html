@@ -546,11 +546,25 @@ async function telaAcervo(pre) {
 
 /* ------------------------------- Avisos ------------------------------- */
 /* ----------------------------- Publicador ----------------------------- */
-let PUB = null, PUBM = [], PUBT = 'post';
+let PUB = null, PUBM = [], PUBT = 'post', PUBV = null;
+/* Marcas = páginas do Facebook; o Instagram ligado a cada uma vai junto. */
+function marcasPub() {
+  const fb = PUB.contas.filter(c => c.rede === 'facebook');
+  return fb.map(f => ({ id: f.id, nome: f.nome, foto: f.foto, ig: PUB.contas.find(c => c.rede === 'instagram' && c.pagina === f.nome) || null }));
+}
+const visivel = m => PUBV ? PUBV.indexOf(m.id) >= 0 : /wilson amorim/i.test(m.nome);
+function escolherContas() {
+  const ms = marcasPub();
+  const m = modal(`${tit('Contas no Publicador')}<p class="muted" style="margin:0">Marque as marcas que aparecem para publicar. As outras continuam ligadas, só ficam escondidas.</p>
+    <div class="grid" style="gap:8px;max-height:52vh;overflow:auto">${ms.map(x => `<label class="ck"><input type="checkbox" value="${h(x.id)}" ${visivel(x) ? 'checked' : ''}><span>${h(x.nome)}<br><small class="muted">${x.ig ? h(x.ig.nome) : 'Instagram não ligado à página'}</small></span></label>`).join('')}</div>
+    <div class="row"><button class="btn" id="vOk">Salvar</button><button class="btn g" id="vX">Cancelar</button></div>`);
+  $('#vX', m).onclick = () => m.remove();
+  $('#vOk', m).onclick = async () => { PUBV = [...m.querySelectorAll('input:checked')].map(x => x.value); m.remove(); desenhaPub(); try { await api('kvGravar', { k: 'pubVisiveis', v: JSON.stringify(PUBV) }); toast('Contas salvas.'); } catch (e) { toast(e.message); } };
+}
 const PUBTIPOS = [['post', 'Post', '1080×1350 · feed'], ['carrossel', 'Carrossel', '2 a 10 imagens'], ['story', 'Story', '1080×1920']];
 async function telaPublicador() {
   casca('Publicador', espera('Carregando contas…'), 1);
-  try { PUB = await api('pub'); } catch (e) { if (CHAVE) casca('Publicador', `<p>${h(e.message)}</p>`, 1); return; }
+  try { const [p, v] = await Promise.all([api('pub'), api('kvLer', { k: 'pubVisiveis' }).catch(() => '')]); PUB = p; PUBV = v ? JSON.parse(v) : null; } catch (e) { if (CHAVE) casca('Publicador', `<p>${h(e.message)}</p>`, 1); return; }
   desenhaPub();
 }
 function jpeg(file) {
@@ -562,14 +576,17 @@ function jpeg(file) {
 }
 function desenhaPub() {
   const ST = { Publicado: 'ok', Agendado: '', Publicando: '', Parcial: 'r', Erro: 'r' };
-  const conta = c => `<label class="ck"><input type="checkbox" value="${h(c.id)}">${c.foto ? `<img src="${h(c.foto)}" alt="" width="26" height="26" style="border-radius:50%">` : ''}<span>${h(c.nome)}<br><small class="muted">${c.rede === 'instagram' ? 'Instagram' : 'Facebook'}${c.pagina ? ' · ' + h(c.pagina) : ''}</small></span></label>`;
+  const conta = x => `<div class="kc" style="gap:10px"><label class="row" style="flex-direction:row;gap:10px;align-items:center;cursor:pointer"><input type="checkbox" data-mc="${h(x.id)}">${(x.ig || x).foto ? `<img src="${h((x.ig || x).foto)}" alt="" width="34" height="34" style="border-radius:50%">` : ''}<span><b>${h(x.nome)}</b><br><small class="muted">${x.ig ? h(x.ig.nome) : 'Instagram não ligado à página'}</small></span></label>
+      <div class="row" style="gap:14px;font-size:12px">${x.ig ? `<label class="row" style="flex-direction:row;gap:6px;font-weight:600"><input type="checkbox" data-ig="${h(x.ig.id)}" data-m="${h(x.id)}" checked>Instagram</label>` : ''}<label class="row" style="flex-direction:row;gap:6px;font-weight:600;color:var(--mu)"><input type="checkbox" data-fb="${h(x.id)}" data-m="${h(x.id)}" checked>Facebook junto</label></div></div>`;
+  const MV = marcasPub().filter(visivel);
   const conectar = `<section class="faixa"><b style="font-size:15px">Conectar Instagram e Facebook</b>
     <p class="muted" style="margin:6px 0 12px">Feito uma vez só. Depois as páginas e os Instagram que você administra aparecem aqui e não pedem código de novo.</p>
     <button class="btn" id="pubCon">${PUB.conectado ? 'Reconectar' : 'Conectar a Meta'}</button></section>`;
   casca('Publicador', `<div class="row sp"><h1>Publicador</h1>${PUB.conectado ? '<button class="btn g s" id="pubCon">Reconectar a Meta</button>' : ''}</div>
     ${PUB.erro ? `<div class="faixa" role="alert"><b style="color:var(--rd)">${h(PUB.erro)}</b></div>` : ''}
     ${!PUB.conectado ? conectar : `<section class="faixa grid" style="gap:16px">
-      <div><h2 style="margin:0 0 10px">1. Onde publicar</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(230px,1fr));gap:10px" id="pubContas">${PUB.contas.map(conta).join('') || '<p class="muted">Nenhuma página encontrada nesta conexão.</p>'}</div></div>
+      <div><h2 style="margin:0 0 10px">1. Onde publicar</h2><div class="grid" style="grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:10px" id="pubContas">${MV.map(conta).join('') || '<p class="muted">Nenhuma conta escolhida.</p>'}</div>
+        <button class="btn g s" id="pubVis" style="margin-top:10px">Escolher contas (${MV.length} de ${marcasPub().length})</button></div>
       <div><h2 style="margin:0 0 10px">2. Formato</h2><div class="chips">${PUBTIPOS.map(([k, n, d]) => `<button class="chip ${PUBT === k ? 'on' : ''}" data-pt="${k}">${n} <span class="muted" style="font-weight:400">· ${d}</span></button>`).join('')}</div></div>
       <div><h2 style="margin:0 0 10px">3. ${PUBT === 'carrossel' ? 'Imagens (na ordem)' : 'Imagem'}</h2>
         <label class="btn g" style="flex-direction:row;cursor:pointer">Escolher ${PUBT === 'carrossel' ? 'imagens' : 'imagem'}<input type="file" id="pubArq" accept="image/*" ${PUBT === 'carrossel' ? 'multiple' : ''} hidden></label>
@@ -585,6 +602,7 @@ function desenhaPub() {
       <div class="row" style="gap:8px">${p.status !== 'Publicado' ? `<button class="btn g s" data-px="${h(p.id)}">Excluir</button>` : ''}${/Erro|Parcial/.test(p.status) ? `<button class="btn s" data-pr="${h(p.id)}">Tentar de novo</button>` : ''}</div></div>`).join('') || '<p class="muted">Nada publicado ainda.</p>'}</div>`, 1);
   const con = $('#pubCon'); if (con) con.onclick = conectarMeta;
   if (!PUB.conectado) return;
+  $('#pubVis').onclick = escolherContas;
   const leg = $('#pubLeg'); if (leg) { const n = () => { $('#pubN').textContent = leg.value.length + '/2200'; desenhaPub.leg = leg.value; }; leg.oninput = n; n(); }
   document.querySelectorAll('[data-pt]').forEach(b => b.onclick = () => { PUBT = b.dataset.pt; if (PUBT !== 'carrossel') PUBM = PUBM.slice(0, 1); desenhaPub(); });
   document.querySelectorAll('[data-pm]').forEach(b => b.onclick = () => { PUBM.splice(+b.dataset.pm, 1); desenhaPub(); });
@@ -592,8 +610,10 @@ function desenhaPub() {
   document.querySelectorAll('[data-px]').forEach(b => b.onclick = async () => { if (b.dataset.c !== '1') { b.dataset.c = '1'; b.textContent = 'Confirma?'; return; } b.disabled = true; try { PUB = await api('pubExcluir', { id: b.dataset.px }); desenhaPub(); } catch (e) { toast(e.message); } });
   document.querySelectorAll('[data-pr]').forEach(b => b.onclick = async () => { b.disabled = true; b.textContent = 'Publicando…'; try { PUB = await api('pubRepetir', { id: b.dataset.pr }); desenhaPub(); } catch (e) { toast(e.message); desenhaPub(); } });
   $('#pubOk').onclick = async () => {
-    const contas = [...document.querySelectorAll('#pubContas input:checked')].map(x => x.value);
-    if (!contas.length) return toast('Marque onde publicar.');
+    const marcadas = [...document.querySelectorAll('[data-mc]:checked')].map(x => x.dataset.mc), contas = [];
+    marcadas.forEach(mid => { const ig = document.querySelector(`[data-ig][data-m="${mid}"]`), fb = document.querySelector(`[data-fb][data-m="${mid}"]`);
+      if (ig && ig.checked) contas.push(ig.dataset.ig); if (fb && fb.checked) contas.push(fb.dataset.fb); });
+    if (!contas.length) return toast('Marque a conta e pelo menos Instagram ou Facebook.');
     if (!PUBM.length) return toast('Escolha a imagem.');
     if (PUBT === 'carrossel' && PUBM.length < 2) return toast('Carrossel precisa de pelo menos 2 imagens.');
     const b = $('#pubOk'); b.disabled = true;
