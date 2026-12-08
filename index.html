@@ -680,9 +680,11 @@ async function telaAvisos() {
 
 /* ----------------------- Ferramentas guardadas no Drive ----------------------- */
 const FER = {};
+// Ferramentas que ficam no próprio painel (as demais vêm da pasta SISTEMA AGÊNCIA do Drive).
+const LOCAL_FER = { contratos: 'ferramentas/contratos.html' };
 async function telaFerramenta(nome, titulo) {
   casca(titulo, espera('Abrindo…'), 1);
-  try { if (!FER[nome]) FER[nome] = (await api('ferramenta', { nome })).html; } catch (e) { return casca(titulo, '<p>' + h(e.message) + '</p>', 1); }
+  try { if (!FER[nome]) FER[nome] = LOCAL_FER[nome] ? await fetch(LOCAL_FER[nome] + '?v=' + Date.now()).then(r => { if (!r.ok) throw new Error('Não consegui abrir a ferramenta.'); return r.text(); }) : (await api('ferramenta', { nome })).html; } catch (e) { return casca(titulo, '<p>' + h(e.message) + '</p>', 1); }
   casca(titulo, '<iframe id="fer" class="frame" allow="web-share; clipboard-write" title="' + h(titulo) + '"></iframe>');
   const extra = { propostas: 'propostas-extra.js' }[nome];
   $('#fer').srcdoc = extra ? FER[nome].replace(/<\/body>(?![\s\S]*<\/body>)/i, '<script charset="utf-8" src="' + new URL(extra, location.href).href + '?v=3"><\/script></body>') : FER[nome];

@@ -1,0 +1,398 @@
+<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Contratos | Wilson Amorim</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@400;500;600;700&display=swap">
+<style>*{box-sizing:border-box}
+body{margin:0;background:#fff;color:#111;font-family:Montserrat,sans-serif;font-size:15px;line-height:1.45}
+button,input,select,textarea{font-family:inherit;color:#111}
+header.bar{border-bottom:1px solid #ECECEC;position:sticky;top:0;background:#fff;z-index:5}
+.wrap{max-width:960px;margin:0 auto;padding:0 32px}
+header.bar .wrap{padding-top:20px;padding-bottom:20px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+main.wrap{padding-top:40px;padding-bottom:80px;display:flex;flex-direction:column;gap:32px}
+h1{margin:0;font-size:32px;font-weight:700;letter-spacing:-.02em}
+h2.t{margin:0 0 4px;font-size:13px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:#555}
+.muted{color:#555;font-size:13px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:52px;padding:0 24px;border:0;border-radius:12px;background:#111;color:#fff;font-weight:600;font-size:15px;cursor:pointer;text-decoration:none}
+.btn:hover{background:#333}.btn.g{background:#F3F3F3;color:#111}.btn.g:hover{background:#E6E6E6}
+.btn.s{min-height:44px;padding:0 16px;font-size:13px;border-radius:10px}
+input[type=text],input[type=date],select,textarea{width:100%;min-height:52px;padding:0 16px;border:1px solid #E6E6E6;border-radius:10px;background:#F5F5F5;font-size:15px}
+textarea{padding:14px 16px;resize:vertical;line-height:1.5}
+input:focus,select:focus,textarea:focus{outline:2px solid #111;outline-offset:1px}
+label{display:flex;flex-direction:column;gap:8px;font-size:14px;font-weight:600}
+label small{font-weight:400;color:#555;font-size:12px}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:44px;padding:0 18px;border-radius:22px;border:1px solid #D6D6D6;background:#fff;font-weight:600;font-size:14px;cursor:pointer}
+.chip.on{background:#111;color:#fff;border-color:#111}
+.svc{display:flex;gap:14px;align-items:flex-start;padding:16px 18px;border:1px solid #E6E6E6;border-radius:12px;background:#F7F7F7;cursor:pointer;font-weight:400}
+.svc:has(input:checked){border-color:#111;background:#fff}
+.svc input{width:20px;height:20px;margin:2px 0 0;accent-color:#111;flex-shrink:0}
+.svc b{display:block;font-size:15px}.svc span{font-size:13px;color:#555}
+.lista{display:flex;flex-direction:column;gap:10px}
+.sec{display:flex;flex-direction:column;gap:14px}
+.card{border:1px solid #E6E6E6;border-radius:16px;padding:24px}
+.row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
+#erro{color:#B00020;font-weight:600;font-size:14px;min-height:20px}
+#toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:#111;color:#fff;padding:14px 22px;border-radius:12px;font-size:14px;display:none;z-index:9}
+@media(max-width:600px){.wrap{padding:0 20px}h1{font-size:26px}}
+@media print{.noprint{display:none!important}}
+
+@page{size:A4;margin:22mm 20mm}
+#doc{display:none}
+.folha{max-width:800px;margin:0 auto;padding:40px 32px 80px;font-size:13.5px;line-height:1.6}
+.folha .cab{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #111;padding-bottom:14px;margin-bottom:28px}
+.folha .logo{height:34px;width:auto}
+.folha h1{font-size:17px;letter-spacing:0;text-align:center;margin:0 0 26px;line-height:1.35}
+.folha h3{font-size:13px;margin:22px 0 6px;letter-spacing:.02em;break-after:avoid}
+.folha p{margin:0 0 8px;text-align:justify}.folha ul{margin:0 0 8px;padding-left:20px}
+.ass{display:grid;grid-template-columns:1fr 1fr;gap:40px;margin-top:60px;break-inside:avoid}.ass div{border-top:1px solid #111;padding-top:8px;font-size:12px;text-align:center}
+[contenteditable]:focus{outline:2px solid #111;outline-offset:4px}
+@media print{header.bar{display:none}.folha{padding:0;max-width:none}}
+
+.mod{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;justify-content:flex-end}
+.gav{background:#fff;width:min(760px,100%);height:100%;overflow:auto;padding:28px 32px 60px;display:flex;flex-direction:column;gap:18px}
+.pick{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(240px,1fr))}
+.tipo{display:flex;flex-direction:column;gap:6px;text-align:left;padding:18px 20px;border:1px solid #E6E6E6;border-radius:14px;background:#F7F7F7;cursor:pointer;font-weight:600;font-size:15px;min-height:auto}
+.tipo span{font-weight:400;font-size:13px;color:#555}
+.tipo.on{background:#111;color:#fff;border-color:#111}.tipo.on span{color:#ccc}
+input[type=file]{display:none}
+</style></head><body>
+<div id="form">
+<header class="bar"><div class="wrap"><button class="btn g s" onclick="voltarPainel()">← Painel</button><b>Contratos</b></div></header>
+<main class="wrap">
+  <div><h1>Novo documento</h1><p class="muted" style="font-size:14px;margin:8px 0 0">Escolha o tipo, puxe o orçamento aprovado e gere. Depois de gerar, você ainda pode editar o texto direto na página antes de salvar o PDF.</p></div>
+  <div class="sec"><h2 class="t">Tipo de contrato</h2><div class="pick" id="modelos">
+    <button class="chip tipo on" data-m="c">Contrato para Mensalistas<span>Recorrência mensal, vigência e prazo mínimo</span></button>
+    <button class="chip tipo" data-m="a">Contrato para Serviços Avulsos<span>Projeto fechado: valor total, prazo e entrega</span></button>
+    <button class="chip tipo" data-m="r">Carta de rescisão<span>Comunicado de encerramento</span></button></div></div>
+
+  <div id="fc" class="sec" style="gap:24px">
+    <div class="card sec" style="gap:14px"><h2 class="t">Modelo do contrato</h2>
+      <select id="modelo" aria-label="Modelo do contrato"></select>
+      <div class="row"><button class="btn g s" id="anexar">+ Anexar modelo de contrato</button><button class="btn g s" id="gerir">Modelos anexados</button><span class="muted" id="qtdMod"></span><input type="file" id="arq" accept=".docx,.pdf,.txt,.md,.html,.htm,.doc"></div>
+      <span class="muted">Anexe seus contratos em Word (.docx) ou PDF. O texto vira um modelo reaproveitável, com os dados do cliente preenchidos sozinhos.</span></div>
+    <div class="sec" style="gap:10px"><h2 class="t">Orçamento aprovado</h2><select id="orc" aria-label="Orçamento aprovado"><option value="">Carregando propostas…</option></select><div id="orcInfo"></div>
+      <span class="muted">Ao escolher, cliente, serviços, valores e forma de pagamento vêm do orçamento. CNPJ e endereço vêm de Dados dos clientes, quando houver.</span></div>
+    <label>Seus dados (contratada) <small>preencha uma vez e clique em "Salvar meus dados"; RG e CPF não vêm preenchidos</small><textarea id="contratada" rows="4"></textarea></label>
+    <div><button class="btn g s" id="salvarC">Salvar meus dados</button></div>
+    <div class="grid"><label>Contratante (razão social ou nome)<input type="text" id="razao" autocomplete="off"></label><label>CNPJ ou CPF<input type="text" id="cnpj" autocomplete="off"></label></div>
+    <div class="grid"><label>Endereço do contratante<input type="text" id="end" autocomplete="off"></label><label>Responsável <small>opcional</small><input type="text" id="resp" autocomplete="off"></label></div>
+    <label>Título do serviço<input type="text" id="objeto" value="Gestão Estratégica de Comunicação e Imagem Corporativa"></label>
+    <div class="sec"><h2 class="t">Serviços</h2><div class="lista" id="catWrap"><div class="lista" id="cat"></div></div><div class="lista" id="extras"></div><div><button class="btn g s" id="add">+ Outro serviço</button></div></div>
+    <div id="fm" class="grid"><label>Valor mensal (R$)<input type="text" id="valor" inputmode="decimal" placeholder="Ex.: 8.250,00"></label><label>Dia do pagamento<input type="text" id="dia" inputmode="numeric" value="10"></label>
+      <label>Início dos trabalhos<input type="date" id="inicio"></label><label>Vigência (meses)<input type="text" id="vig" inputmode="numeric" value="6"></label><label>Prazo mínimo (meses)<input type="text" id="min" inputmode="numeric" value="3"></label>
+      <label>Setup / implantação <small>opcional</small><input type="text" id="setup" placeholder="Ex.: R$ 1.500,00"></label>
+      <label style="grid-column:1/-1">Deslocamento <small>opcional; deixe vazio para não incluir</small><input type="text" id="desl" placeholder="Ex.: 01 (um) deslocamento mensal de até 240 km (ida e volta à sede do cliente) para atendimento presencial"></label></div>
+    <div id="fa" class="sec" style="gap:16px;display:none"><div class="grid"><label>Valor total (R$)<input type="text" id="tvalor" inputmode="decimal" placeholder="Ex.: 4.800,00"></label><label>Prazo de entrega<input type="text" id="tprazo" placeholder="Ex.: 20 dias úteis"></label>
+      <label>Início dos trabalhos<input type="date" id="tinicio"></label><label>Rodadas de ajustes por peça<input type="text" id="tajustes" inputmode="numeric" value="2"></label></div>
+      <label>Forma de pagamento<textarea id="tpag" rows="3" placeholder="Ex.: 50% de entrada na aprovação e 50% na entrega, via PIX ou boleto."></textarea></label></div>
+  </div>
+
+  <div id="fr" class="sec" style="gap:24px;display:none">
+    <div class="grid"><label>Para (cliente)<input type="text" id="rpara" autocomplete="off"></label><label>Assunto<input type="text" id="rass" value="RESCISÃO DE CONTRATO"></label></div>
+    <label>Texto da carta<textarea id="rtexto" rows="9"></textarea></label>
+  </div>
+
+  <div><div id="erro" role="alert"></div><button class="btn" id="gerar" style="min-height:60px;font-size:16px;width:100%">Gerar documento</button></div>
+</main></div>
+
+<div id="doc"><header class="bar noprint"><div class="wrap"><button class="btn g s" id="editar">← Editar dados</button><span class="muted">Clique no texto para ajustar</span><button class="btn s" id="pdf">Salvar em PDF</button></div></header>
+  <div class="folha"><div class="cab"><svg class="logo" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 236.5 33" fill="currentColor"><path d="M73.3 1.3L77 15.5L77.4 17.3L77.5 17.3L77.9 15.5L81.2 1.3L82.7 1.3L78.4 18.9L76.4 18.9L72.9 4.6L72.5 2.8L72.4 2.8L72 4.6L68.4 18.9L66.5 18.9L62.1 1.3L63.8 1.3L67 15.5L67.4 17.4L67.5 17.4L67.9 15.5L71.6 1.3ZM87.1 18.9L87.1 5.1L88.5 5L88.5 18.9ZM88.9 1.2C88.9 1.8 88.5 2.2 87.8 2.2C87.4 2.2 87.1 2.1 86.9 2C86.8 1.8 86.7 1.6 86.7 1.2C86.7 .5 87 .2 87.8 .2C88.5 .2 88.9 .5 88.9 1.2M94.2 18.9L94.2 .2L95.6 .1L95.6 18.9ZM108.7 15C108.7 16.2 108.3 17.3 107.6 18C106.9 18.8 105.7 19.2 104.1 19.2C103.2 19.2 102.4 19.1 101.7 18.9C101 18.6 100.3 18.3 99.8 17.9L100.1 16.6C100.6 17.1 101.2 17.4 101.9 17.6C102.6 17.8 103.3 17.9 104 17.9C105.2 17.9 106.1 17.7 106.6 17.1C107.1 16.6 107.4 15.9 107.4 15.1C107.4 14.5 107.2 14 106.8 13.7C106.5 13.3 106 13 105.4 12.8C104.9 12.5 104.3 12.3 103.6 12.1C103 11.9 102.4 11.7 101.8 11.4C101.3 11.1 100.8 10.7 100.4 10.3C100.1 9.8 99.9 9.2 99.9 8.4C99.9 7.3 100.3 6.4 101.1 5.8C101.9 5.1 103 4.8 104.5 4.8C105.9 4.8 107.1 5.1 108.2 5.6L108 6.8C106.8 6.3 105.7 6.1 104.5 6.1C103.5 6.1 102.7 6.3 102.1 6.7C101.6 7.1 101.3 7.7 101.3 8.4C101.3 8.9 101.4 9.4 101.8 9.7C102.2 10 102.6 10.3 103.2 10.5C103.7 10.8 104.3 10.9 105 11.1C105.6 11.3 106.2 11.6 106.8 11.9C107.3 12.2 107.8 12.6 108.2 13.1C108.5 13.5 108.7 14.2 108.7 15M122.9 12C122.9 13.3 122.8 14.4 122.6 15.3C122.3 16.2 122 17 121.5 17.6C121.1 18.1 120.4 18.5 119.7 18.8C119 19.1 118.1 19.2 117.1 19.2C116.1 19.2 115.2 19.1 114.5 18.8C113.7 18.5 113.1 18.1 112.6 17.6C112.2 17 111.8 16.2 111.6 15.3C111.3 14.4 111.2 13.3 111.2 12C111.2 10.7 111.4 9.6 111.6 8.7C111.8 7.8 112.2 7 112.7 6.5C113.1 5.9 113.8 5.4 114.5 5.2C115.2 4.9 116.1 4.8 117.1 4.8C118.1 4.8 119 4.9 119.7 5.2C120.4 5.4 121.1 5.9 121.5 6.5C122 7 122.3 7.8 122.6 8.7C122.8 9.6 122.9 10.7 122.9 12ZM112.7 12C112.7 13.1 112.8 14 113 14.8C113.1 15.5 113.4 16.1 113.7 16.6C114.1 17.1 114.6 17.4 115.1 17.6C115.6 17.9 116.3 18 117.1 18C117.9 18 118.5 17.8 119.1 17.6C119.6 17.4 120.1 17.1 120.4 16.6C120.8 16.1 121 15.5 121.2 14.8C121.3 14 121.4 13.1 121.4 12C121.4 10.9 121.3 10 121.2 9.2C121 8.5 120.8 7.9 120.4 7.4C120.1 6.9 119.6 6.6 119.1 6.4C118.5 6.2 117.9 6.1 117.1 6.1C116.3 6.1 115.6 6.2 115.1 6.4C114.6 6.6 114.1 6.9 113.7 7.4C113.4 7.9 113.1 8.5 113 9.2C112.8 10 112.7 10.9 112.7 12M135.3 18.9L135.3 9.5C135.3 8.3 135 7.5 134.4 6.9C133.8 6.4 132.8 6.2 131.7 6.2C131.3 6.2 131 6.2 130.6 6.3C130.2 6.3 129.9 6.5 129.5 6.6C129.2 6.8 128.9 7 128.6 7.2C128.3 7.5 128.1 7.7 127.9 8L127.9 18.9L126.5 18.9L126.5 5.1L127.5 4.9L127.7 6.6L127.8 6.6C128.3 6 128.9 5.6 129.6 5.3C130.4 4.9 131.2 4.8 132 4.8C133.5 4.8 134.6 5.2 135.5 5.9C136.3 6.7 136.8 7.9 136.8 9.5L136.8 18.9ZM158.7 14.2L150.2 14.2L148.5 18.9L146.8 18.9L153.6 1.3L155.4 1.3L162.1 18.9L160.3 18.9ZM153.8 4.2L150.7 12.9L158.2 12.9L155.1 4.2L154.5 2.4L154.4 2.4ZM180.8 18.9L180.8 9.5C180.8 8.3 180.5 7.5 179.9 7C179.3 6.4 178.5 6.2 177.4 6.2C177 6.2 176.6 6.2 176.2 6.4C175.9 6.5 175.5 6.7 175.2 6.9C174.9 7.2 174.7 7.5 174.5 7.9C174.4 8.2 174.3 8.7 174.3 9.2L174.3 18.9L172.9 18.9L172.9 9.2C172.9 8.6 172.8 8.2 172.6 7.8C172.5 7.4 172.2 7.1 171.9 6.8C171.6 6.6 171.3 6.4 170.9 6.3C170.5 6.2 170.1 6.2 169.7 6.2C169.1 6.2 168.4 6.3 167.8 6.7C167.1 7 166.7 7.5 166.3 8L166.3 18.9L164.9 18.9L164.9 5.1L165.9 4.9L166.2 6.6L166.3 6.6C166.7 6.1 167.2 5.7 167.8 5.3C168.5 5 169.2 4.8 169.9 4.8C171.9 4.8 173.2 5.6 173.8 7.1L173.9 7.1C174.2 6.4 174.7 5.8 175.4 5.4C176.1 5 176.8 4.8 177.8 4.8C179.1 4.8 180.1 5.2 181 5.9C181.8 6.7 182.2 7.9 182.2 9.4L182.2 18.9ZM197.2 12C197.2 13.3 197.1 14.4 196.8 15.3C196.6 16.2 196.3 17 195.8 17.6C195.3 18.1 194.7 18.5 194 18.8C193.3 19.1 192.4 19.2 191.4 19.2C190.4 19.2 189.5 19.1 188.8 18.8C188 18.5 187.4 18.1 186.9 17.6C186.4 17 186.1 16.2 185.9 15.3C185.6 14.4 185.5 13.3 185.5 12C185.5 10.7 185.6 9.6 185.9 8.7C186.1 7.8 186.5 7 186.9 6.5C187.4 5.9 188 5.4 188.8 5.2C189.5 4.9 190.4 4.8 191.4 4.8C192.4 4.8 193.3 4.9 194 5.2C194.7 5.4 195.3 5.9 195.8 6.5C196.3 7 196.6 7.8 196.8 8.7C197.1 9.6 197.2 10.7 197.2 12ZM187 12C187 13.1 187.1 14 187.3 14.8C187.4 15.5 187.7 16.1 188 16.6C188.4 17.1 188.8 17.4 189.4 17.6C189.9 17.9 190.6 18 191.4 18C192.2 18 192.8 17.8 193.4 17.6C193.9 17.4 194.4 17.1 194.7 16.6C195.1 16.1 195.3 15.5 195.5 14.8C195.6 14 195.7 13.1 195.7 12C195.7 10.9 195.6 10 195.5 9.2C195.3 8.5 195.1 7.9 194.7 7.4C194.4 6.9 193.9 6.6 193.4 6.4C192.8 6.2 192.2 6.1 191.4 6.1C190.6 6.1 189.9 6.2 189.4 6.4C188.8 6.6 188.4 6.9 188 7.4C187.7 7.9 187.4 8.5 187.3 9.2C187.1 10 187 10.9 187 12M200.8 18.9L200.8 5.1L201.9 5L201.9 6.6L202 8.5L202.1 8.5C202.4 7.4 203.1 6.5 203.8 5.8C204.6 5.2 205.5 4.8 206.6 4.8C207.1 4.8 207.5 4.9 207.9 5L207.8 6.5C207.4 6.3 207 6.3 206.5 6.3C205.9 6.3 205.3 6.4 204.8 6.7C204.3 6.9 203.8 7.3 203.4 7.8C203.1 8.3 202.7 8.9 202.5 9.5C202.3 10.2 202.2 11 202.2 11.8L202.2 18.9ZM211.7 18.9L211.7 5.1L213.1 5L213.1 18.9ZM213.5 1.2C213.5 1.8 213.2 2.2 212.4 2.2C212.1 2.2 211.8 2.1 211.6 2C211.4 1.8 211.3 1.6 211.3 1.2C211.3 .5 211.7 .2 212.4 .2C213.2 .2 213.5 .5 213.5 1.2M234.2 18.9L234.2 9.5C234.2 8.3 233.9 7.5 233.3 7C232.7 6.4 231.8 6.2 230.8 6.2C230.4 6.2 230 6.2 229.6 6.4C229.2 6.5 228.9 6.7 228.6 6.9C228.3 7.2 228.1 7.5 227.9 7.9C227.7 8.2 227.6 8.7 227.6 9.2L227.6 18.9L226.2 18.9L226.2 9.2C226.2 8.6 226.2 8.2 226 7.8C225.8 7.4 225.6 7.1 225.3 6.8C225 6.6 224.7 6.4 224.3 6.3C223.9 6.2 223.5 6.2 223.1 6.2C222.4 6.2 221.8 6.3 221.1 6.7C220.5 7 220 7.5 219.7 8L219.7 18.9L218.3 18.9L218.3 5.1L219.3 4.9L219.6 6.6L219.6 6.6C220 6.1 220.6 5.7 221.2 5.3C221.9 5 222.6 4.8 223.3 4.8C225.3 4.8 226.6 5.6 227.2 7.1L227.2 7.1C227.5 6.4 228 5.8 228.7 5.4C229.4 5 230.2 4.8 231.1 4.8C232.4 4.8 233.5 5.2 234.3 5.9C235.2 6.7 235.6 7.9 235.6 9.4L235.6 18.9ZM67.9 25C67.7 24.9 67.5 24.8 67.2 24.8C66.9 24.7 66.7 24.7 66.4 24.7C66 24.7 65.6 24.7 65.3 24.8C65 24.9 64.8 25.1 64.6 25.3C64.4 25.5 64.3 25.8 64.2 26.2C64.1 26.6 64 27.1 64 27.6C64 28.2 64.1 28.7 64.2 29.1C64.3 29.5 64.4 29.8 64.6 30.1C64.8 30.3 65.1 30.5 65.4 30.6C65.6 30.7 66 30.7 66.4 30.7C66.7 30.7 67 30.7 67.2 30.6C67.5 30.6 67.7 30.5 67.9 30.4L68 30.9C67.8 31 67.6 31.1 67.3 31.2C67 31.3 66.6 31.3 66.3 31.3C65.8 31.3 65.4 31.2 65 31.1C64.6 30.9 64.3 30.7 64.1 30.4C63.9 30.1 63.7 29.7 63.6 29.3C63.5 28.8 63.4 28.2 63.4 27.6C63.4 27 63.5 26.5 63.6 26C63.7 25.6 63.9 25.2 64.1 24.9C64.4 24.6 64.7 24.4 65 24.3C65.4 24.1 65.8 24.1 66.3 24.1C66.5 24.1 66.6 24.1 66.8 24.1C67 24.1 67.1 24.1 67.2 24.2C67.4 24.2 67.5 24.2 67.7 24.3C67.8 24.3 67.9 24.4 68 24.4ZM76.4 27.7C76.4 28.3 76.3 28.9 76.2 29.3C76.1 29.8 76 30.2 75.7 30.5C75.5 30.8 75.2 31 74.9 31.1C74.5 31.2 74.1 31.3 73.6 31.3C73.1 31.3 72.6 31.2 72.3 31.1C71.9 31 71.6 30.8 71.4 30.5C71.2 30.2 71 29.8 70.9 29.3C70.8 28.9 70.8 28.3 70.8 27.7C70.8 27 70.8 26.5 70.9 26C71 25.6 71.2 25.2 71.4 24.9C71.6 24.6 71.9 24.4 72.3 24.3C72.6 24.1 73.1 24.1 73.6 24.1C74.1 24.1 74.5 24.1 74.9 24.3C75.2 24.4 75.5 24.6 75.7 24.9C76 25.2 76.1 25.6 76.2 26C76.3 26.5 76.4 27 76.4 27.7ZM75.7 27.7C75.7 27.1 75.7 26.6 75.6 26.2C75.5 25.8 75.4 25.5 75.2 25.3C75.1 25.1 74.8 24.9 74.6 24.8C74.3 24.7 74 24.7 73.6 24.7C73.2 24.7 72.9 24.7 72.6 24.8C72.3 24.9 72.1 25.1 71.9 25.3C71.8 25.5 71.6 25.8 71.5 26.2C71.5 26.6 71.4 27.1 71.4 27.7C71.4 28.3 71.5 28.8 71.5 29.2C71.6 29.5 71.8 29.8 71.9 30.1C72.1 30.3 72.3 30.5 72.6 30.6C72.9 30.7 73.2 30.7 73.6 30.7C74 30.7 74.3 30.7 74.6 30.6C74.8 30.5 75.1 30.3 75.2 30.1C75.4 29.8 75.5 29.5 75.6 29.2C75.7 28.8 75.7 28.3 75.7 27.7M80.6 24.2L82.8 29.6L83.1 30.3L83.1 30.3L83.3 29.6L85.6 24.2L86.3 24.2L86.3 31.2L85.7 31.2L85.7 25.9L85.8 25.2L85.7 25.2L85.4 25.9L83.3 31.2L82.8 31.2L80.7 25.9L80.4 25.2L80.4 25.2L80.4 26L80.4 31.2L79.8 31.2L79.8 24.2ZM95.2 28.7C95.2 29.1 95.1 29.5 95 29.8C94.9 30.2 94.7 30.5 94.5 30.7C94.3 30.9 94 31.1 93.7 31.2C93.3 31.3 93 31.3 92.6 31.3C92.2 31.3 91.8 31.3 91.5 31.2C91.2 31.1 90.9 30.9 90.7 30.7C90.4 30.5 90.3 30.2 90.2 29.8C90.1 29.5 90 29.1 90 28.7L90 24.2L90.6 24.2L90.6 28.7C90.6 29.4 90.8 29.9 91.1 30.2C91.4 30.6 91.9 30.7 92.6 30.7C93.2 30.7 93.7 30.6 94.1 30.2C94.4 29.9 94.5 29.4 94.5 28.7L94.5 24.2L95.2 24.2ZM103.5 31.2L99.8 25.8L99.4 25.1L99.4 25.1L99.4 25.9L99.4 31.2L98.9 31.2L98.9 24.2L99.5 24.2L103 29.5L103.4 30.1L103.4 30.1L103.4 29.3L103.4 24.2L103.9 24.2L103.9 31.2ZM107.9 24.2L108.6 24.2L108.6 31.2L107.9 31.2ZM116.7 25C116.5 24.9 116.2 24.8 116 24.8C115.7 24.7 115.4 24.7 115.1 24.7C114.8 24.7 114.4 24.7 114.1 24.8C113.8 24.9 113.6 25.1 113.4 25.3C113.2 25.5 113 25.8 112.9 26.2C112.8 26.6 112.8 27.1 112.8 27.6C112.8 28.2 112.8 28.7 112.9 29.1C113 29.5 113.2 29.8 113.4 30.1C113.6 30.3 113.8 30.5 114.1 30.6C114.4 30.7 114.8 30.7 115.2 30.7C115.5 30.7 115.7 30.7 116 30.6C116.2 30.6 116.5 30.5 116.7 30.4L116.8 30.9C116.6 31 116.3 31.1 116 31.2C115.7 31.3 115.4 31.3 115.1 31.3C114.6 31.3 114.1 31.2 113.8 31.1C113.4 30.9 113.1 30.7 112.9 30.4C112.6 30.1 112.4 29.7 112.3 29.3C112.2 28.8 112.2 28.2 112.2 27.6C112.2 27 112.2 26.5 112.3 26C112.4 25.6 112.6 25.2 112.9 24.9C113.1 24.6 113.4 24.4 113.8 24.3C114.2 24.1 114.6 24.1 115.1 24.1C115.3 24.1 115.4 24.1 115.6 24.1C115.7 24.1 115.9 24.1 116 24.2C116.2 24.2 116.3 24.2 116.4 24.3C116.6 24.3 116.7 24.4 116.8 24.4ZM123.9 29.3L120.6 29.3L119.9 31.2L119.2 31.2L121.9 24.2L122.6 24.2L125.3 31.2L124.6 31.2ZM122 25.3L120.8 28.8L123.8 28.8L122.5 25.3L122.3 24.6L122.3 24.6ZM130.5 31.3C130 31.3 129.6 31.2 129.3 31C129 30.9 128.7 30.6 128.5 30.3C128.2 30 128.1 29.7 128 29.2C127.9 28.8 127.8 28.2 127.8 27.6C127.8 27 127.9 26.5 128 26C128.1 25.6 128.3 25.2 128.5 24.9C128.8 24.6 129.1 24.4 129.4 24.3C129.8 24.1 130.3 24.1 130.8 24.1C130.9 24.1 131.1 24.1 131.2 24.1C131.4 24.1 131.5 24.1 131.7 24.2C131.8 24.2 132 24.2 132.1 24.3C132.2 24.3 132.3 24.4 132.4 24.4L132.3 25C132.1 24.9 131.9 24.8 131.6 24.8C131.4 24.7 131.1 24.7 130.8 24.7C130.4 24.7 130.1 24.7 129.8 24.8C129.5 24.9 129.2 25.1 129 25.3C128.8 25.5 128.7 25.8 128.6 26.2C128.5 26.6 128.5 27.1 128.5 27.6C128.5 28.2 128.5 28.7 128.6 29.1C128.7 29.5 128.8 29.8 129 30.1C129.2 30.3 129.5 30.5 129.8 30.6C130.1 30.7 130.4 30.7 130.8 30.7C131.1 30.7 131.4 30.7 131.6 30.6C131.9 30.6 132.1 30.5 132.3 30.4L132.4 30.9C132.2 31 132 31.1 131.8 31.2C131.5 31.2 131.2 31.3 130.9 31.3L130.6 33L130 33ZM139.6 29.3L136.2 29.3L135.6 31.2L134.9 31.2L137.6 24.2L138.3 24.2L141 31.2L140.3 31.2ZM137.7 25.3L136.4 28.8L139.4 28.8L138.2 25.3L137.9 24.6L137.9 24.6ZM136.6 23.6C136.7 23.4 136.8 23.1 136.9 23C137 22.8 137.2 22.7 137.4 22.7C137.5 22.7 137.6 22.8 137.7 22.8C137.8 22.9 137.9 23 138 23.1C138.1 23.1 138.2 23.2 138.3 23.3C138.4 23.3 138.4 23.4 138.5 23.4C138.7 23.4 138.9 23.2 138.9 22.8L139.2 22.9C139.2 23.1 139.1 23.3 139 23.5C138.9 23.7 138.7 23.8 138.5 23.8C138.4 23.8 138.2 23.7 138.2 23.7C138.1 23.6 138 23.5 137.9 23.4C137.8 23.4 137.7 23.3 137.6 23.2C137.5 23.2 137.4 23.1 137.3 23.1C137.2 23.1 137.1 23.2 137.1 23.3C137 23.3 137 23.5 136.9 23.6ZM149.1 27.7C149.1 28.3 149 28.9 148.9 29.3C148.8 29.8 148.7 30.2 148.4 30.5C148.2 30.8 147.9 31 147.6 31.1C147.2 31.2 146.8 31.3 146.3 31.3C145.8 31.3 145.3 31.2 145 31.1C144.6 31 144.3 30.8 144.1 30.5C143.9 30.2 143.7 29.8 143.6 29.3C143.5 28.9 143.5 28.3 143.5 27.7C143.5 27 143.5 26.5 143.6 26C143.7 25.6 143.9 25.2 144.1 24.9C144.3 24.6 144.6 24.4 145 24.3C145.3 24.1 145.8 24.1 146.3 24.1C146.8 24.1 147.2 24.1 147.6 24.3C147.9 24.4 148.2 24.6 148.4 24.9C148.7 25.2 148.8 25.6 148.9 26C149 26.5 149.1 27 149.1 27.7ZM148.4 27.7C148.4 27.1 148.4 26.6 148.3 26.2C148.2 25.8 148.1 25.5 147.9 25.3C147.8 25.1 147.5 24.9 147.3 24.8C147 24.7 146.7 24.7 146.3 24.7C145.9 24.7 145.6 24.7 145.3 24.8C145 24.9 144.8 25.1 144.6 25.3C144.4 25.5 144.3 25.8 144.2 26.2C144.2 26.6 144.1 27.1 144.1 27.7C144.1 28.3 144.2 28.8 144.2 29.2C144.3 29.5 144.4 29.8 144.6 30.1C144.8 30.3 145 30.5 145.3 30.6C145.6 30.7 145.9 30.7 146.3 30.7C146.7 30.7 147 30.7 147.3 30.6C147.5 30.5 147.8 30.3 147.9 30.1C148.1 29.8 148.2 29.5 148.3 29.2C148.4 28.8 148.4 28.3 148.4 27.7M162.8 30.6L162.8 31.2L158.5 31.2L158.5 24.2L162.6 24.2L162.7 24.8L159.1 24.8L159.1 27.2L162.2 27.2L162.2 27.8L159.1 27.8L159.1 30.6ZM169.9 29.2C169.9 29.9 169.8 30.4 169.4 30.8C169 31.1 168.4 31.3 167.7 31.3C167.2 31.3 166.9 31.3 166.6 31.2C166.2 31.1 165.9 30.9 165.7 30.8L165.8 30.2C166.1 30.4 166.3 30.5 166.6 30.6C166.9 30.7 167.3 30.7 167.7 30.7C168.2 30.7 168.6 30.6 168.9 30.3C169.2 30.1 169.3 29.7 169.3 29.3C169.3 29 169.2 28.7 169.1 28.6C168.9 28.4 168.7 28.2 168.4 28.1C168.1 28 167.8 27.9 167.5 27.8C167.2 27.7 166.9 27.6 166.7 27.4C166.4 27.3 166.2 27.1 166 26.8C165.8 26.6 165.7 26.3 165.7 25.9C165.7 25.7 165.8 25.4 165.9 25.2C166 25 166.1 24.8 166.3 24.6C166.4 24.4 166.7 24.3 166.9 24.2C167.2 24.1 167.6 24.1 167.9 24.1C168.3 24.1 168.6 24.1 168.9 24.2C169.2 24.2 169.5 24.3 169.7 24.4L169.6 25C169.3 24.9 169.1 24.8 168.8 24.7C168.5 24.7 168.2 24.6 167.9 24.6C167.7 24.6 167.4 24.7 167.2 24.7C167 24.8 166.8 24.9 166.7 25C166.6 25.1 166.5 25.3 166.4 25.4C166.4 25.6 166.3 25.7 166.3 25.9C166.3 26.2 166.4 26.4 166.6 26.6C166.8 26.8 167 26.9 167.3 27C167.5 27.1 167.8 27.2 168.1 27.3C168.4 27.4 168.7 27.6 169 27.7C169.3 27.8 169.5 28 169.7 28.3C169.8 28.5 169.9 28.8 169.9 29.2M175.1 24.8L175.1 31.2L174.4 31.2L174.4 24.8L172.2 24.8L172.3 24.2L177.2 24.2L177.3 24.8ZM184.6 26.1C184.6 26.6 184.5 27.1 184.2 27.4C184 27.7 183.6 27.9 183.1 27.9L185.1 31.2L184.3 31.2L182.5 28L180.9 28L180.9 31.2L180.3 31.2L180.3 24.2L182.5 24.2C183.2 24.2 183.8 24.3 184.1 24.6C184.4 25 184.6 25.4 184.6 26.1ZM184 26.1C184 25.6 183.8 25.3 183.6 25.1C183.4 24.8 183 24.7 182.5 24.7L180.9 24.7L180.9 27.5L182.5 27.5C183 27.5 183.4 27.4 183.6 27.2C183.8 27 184 26.6 184 26.1M192.1 29.3L188.7 29.3L188 31.2L187.4 31.2L190 24.2L190.8 24.2L193.4 31.2L192.7 31.2ZM190.1 25.3L188.9 28.8L191.9 28.8L190.6 25.3L190.4 24.6L190.4 24.6ZM198 24.8L198 31.2L197.4 31.2L197.4 24.8L195.2 24.8L195.2 24.2L200.2 24.2L200.2 24.8ZM207.5 30.6L207.5 31.2L203.2 31.2L203.2 24.2L207.3 24.2L207.3 24.8L203.8 24.8L203.8 27.2L206.9 27.2L206.9 27.8L203.8 27.8L203.8 30.6ZM206.5 22.6L205.3 23.7L204.9 23.7L205.7 22.6ZM215.4 30.9C215.2 31 214.9 31.1 214.5 31.2C214.2 31.3 213.8 31.3 213.4 31.3C212.9 31.3 212.4 31.2 212.1 31.1C211.7 31 211.3 30.8 211.1 30.5C210.8 30.2 210.7 29.8 210.5 29.3C210.4 28.9 210.4 28.3 210.4 27.7C210.4 27.1 210.4 26.5 210.5 26C210.7 25.6 210.8 25.2 211.1 24.9C211.4 24.6 211.7 24.4 212.1 24.3C212.4 24.1 212.9 24.1 213.4 24.1C213.8 24.1 214.1 24.1 214.4 24.2C214.7 24.2 215 24.3 215.2 24.4L215.2 25C214.9 24.9 214.7 24.8 214.4 24.7C214.1 24.7 213.8 24.6 213.5 24.6C213 24.6 212.7 24.7 212.4 24.8C212.1 24.9 211.8 25.1 211.6 25.3C211.4 25.5 211.2 25.8 211.1 26.2C211.1 26.6 211 27.1 211 27.7C211 28.3 211 28.7 211.1 29.1C211.2 29.5 211.4 29.8 211.6 30C211.8 30.3 212 30.4 212.3 30.6C212.6 30.7 213 30.7 213.4 30.7C214 30.7 214.4 30.6 214.9 30.4L214.9 27.5L215.4 27.5ZM219 24.2L219.7 24.2L219.7 31.2L219 31.2ZM227.8 25C227.6 24.9 227.4 24.8 227.1 24.8C226.8 24.7 226.6 24.7 226.2 24.7C225.9 24.7 225.5 24.7 225.2 24.8C224.9 24.9 224.7 25.1 224.5 25.3C224.3 25.5 224.1 25.8 224.1 26.2C224 26.6 223.9 27.1 223.9 27.6C223.9 28.2 224 28.7 224.1 29.1C224.1 29.5 224.3 29.8 224.5 30.1C224.7 30.3 224.9 30.5 225.2 30.6C225.5 30.7 225.9 30.7 226.3 30.7C226.6 30.7 226.9 30.7 227.1 30.6C227.3 30.6 227.6 30.5 227.8 30.4L227.9 30.9C227.7 31 227.4 31.1 227.1 31.2C226.8 31.3 226.5 31.3 226.2 31.3C225.7 31.3 225.3 31.2 224.9 31.1C224.5 30.9 224.2 30.7 224 30.4C223.7 30.1 223.6 29.7 223.4 29.3C223.3 28.8 223.3 28.2 223.3 27.6C223.3 27 223.3 26.5 223.4 26C223.6 25.6 223.7 25.2 224 24.9C224.2 24.6 224.5 24.4 224.9 24.3C225.3 24.1 225.7 24.1 226.2 24.1C226.4 24.1 226.5 24.1 226.7 24.1C226.8 24.1 227 24.1 227.1 24.2C227.3 24.2 227.4 24.2 227.5 24.3C227.7 24.3 227.8 24.4 227.9 24.4ZM235.1 29.3L231.7 29.3L231 31.2L230.4 31.2L233 24.2L233.8 24.2L236.4 31.2L235.7 31.2ZM233.1 25.3L231.9 28.8L234.9 28.8L233.6 25.3L233.4 24.6L233.4 24.6ZM6.2 17.5L9.2 9.4L12.3 1.2L0 1.2L3.1 9.4ZM18.3 15.1L21.3 23.2L24.4 31.3L12.1 31.3L15.2 23.2ZM30.4 17.5L33.4 9.4L36.5 1.2L24.2 1.2L27.3 9.4ZM49.1 31.5L49.1 1.3L50.3 1.3L50.3 31.5Z"/></svg><span class="muted" id="dcab"></span></div><div id="corpo" contenteditable="true" spellcheck="true"></div></div></div>
+
+<script>const $ = s => document.querySelector(s);
+const $$ = s => [...document.querySelectorAll(s)];
+const h = t => String(t == null ? '' : t).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const MESES = ['janeiro', 'fevereiro', 'março', 'abril', 'maio', 'junho', 'julho', 'agosto', 'setembro', 'outubro', 'novembro', 'dezembro'];
+const extenso = d => d.getDate() + ' de ' + MESES[d.getMonth()] + ' de ' + d.getFullYear();
+const moeda = v => 'R$ ' + Number(v).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const num = s => { s = String(s).replace(/[^\d,.]/g, ''); if (!s) return NaN; if (s.includes(',')) s = s.replace(/\./g, '').replace(',', '.'); else if (/\.\d{3}$/.test(s)) s = s.replace(/\./g, ''); return parseFloat(s); };
+const api = (acao, d) => { if (!parent || parent === window || !parent.api) return Promise.reject(new Error('Abra pelo painel.')); return parent.api(acao, d); };
+const kvLer = async (k, padrao) => { try { const v = await api('kvLer', { k }); return v ? JSON.parse(v) : padrao; } catch (e) { return padrao; } };
+const kvGravar = (k, v) => api('kvGravar', { k, v: JSON.stringify(v) });
+function toast(t) { let e = $('#toast'); if (!e) { e = document.createElement('div'); e.id = 'toast'; e.setAttribute('role', 'status'); document.body.appendChild(e); } e.textContent = t; e.style.display = 'block'; clearTimeout(toast.t); toast.t = setTimeout(() => e.style.display = 'none', 3000); }
+function voltarPainel() { try { parent.location.hash = '#/'; } catch (e) { history.back(); } }
+
+const U = ['', 'um', 'dois', 'três', 'quatro', 'cinco', 'seis', 'sete', 'oito', 'nove', 'dez', 'onze', 'doze', 'treze', 'quatorze', 'quinze', 'dezesseis', 'dezessete', 'dezoito', 'dezenove'];
+const DZ = ['', '', 'vinte', 'trinta', 'quarenta', 'cinquenta', 'sessenta', 'setenta', 'oitenta', 'noventa'], CT = ['', 'cento', 'duzentos', 'trezentos', 'quatrocentos', 'quinhentos', 'seiscentos', 'setecentos', 'oitocentos', 'novecentos'];
+function ate999(n) { if (n === 100) return 'cem'; const p = []; if (n >= 100) { p.push(CT[Math.floor(n / 100)]); n %= 100; } if (n >= 20) { p.push(DZ[Math.floor(n / 10)]); n %= 10; } if (n > 0) p.push(U[n]); return p.join(' e '); }
+function porExtenso(n) { n = Math.floor(n); if (n === 0) return 'zero'; const mil = Math.floor(n / 1000), r = n % 1000, p = []; if (mil) p.push(mil === 1 ? 'mil' : ate999(mil) + ' mil'); if (r) p.push(ate999(r)); return p.join(r && (r < 100 || r % 100 === 0) && mil ? ' e ' : mil && r ? ', ' : ''); }
+function reaisExtenso(v) { const i = Math.floor(v), c = Math.round((v - i) * 100); let s = porExtenso(i) + (i === 1 ? ' real' : ' reais'); if (c) s += ' e ' + porExtenso(c) + (c === 1 ? ' centavo' : ' centavos'); return s; }
+const dd = n => String(n).padStart(2, '0');
+
+const SERV = [
+  ['Design e Redesign de Materiais', 'Atualização completa da comunicação visual da empresa, incluindo:', ['Digitais – redes sociais, slides e web.', 'Gráficos – peças impressas.', 'Institucionais – identidade e comunicações oficiais.', 'Marketing – campanhas, anúncios e eventos.', 'Internos – peças de endomarketing e comunicação corporativa.']],
+  ['Criação de Conteúdo', 'Produção de textos e artes para redes sociais, campanhas e comunicações institucionais, respeitando o posicionamento da marca e o calendário de ações aprovado pelo CONTRATANTE.'],
+  ['Direção Criativa e Consultoria', 'Apoio estratégico em decisões visuais e de comunicação, definindo diretrizes criativas e padrões de identidade para os canais internos e externos da empresa.'],
+  ['Edição de Vídeos', 'Edição, montagem e finalização de vídeos para web, institucionais, campanhas ou redes sociais, conforme cronograma aprovado.'],
+  ['Gestão de Website', 'Criação e atualização de páginas, layout e conteúdo do site, mantendo o alinhamento com a marca. (Parte de desenvolvimento técnico não inclusa.)'],
+  ['Gestão de Redes Sociais', 'Planejamento, criação e publicação de conteúdo, com monitoramento, padronização visual e relatórios periódicos de desempenho.']
+];
+const CONTRATADA_PADRAO = 'WILSON AMORIM DESIGN E MARKETING LTDA, inscrita no CNPJ 57.063.967/0001-30, com sede na Rua Jurema Vieira Medrado, 40 – Jardim Aquarius, São José dos Campos/SP, doravante denominada CONTRATADA, representada por seu sócio Wilson Flávio de Amorim Batista, brasileiro, casado, designer gráfico, portador do RG nº ________ e CPF nº ________.';
+const RESC_PADRAO = 'Prezado(s) Senhor(es),\n\nPor meio desta, comunicamos formalmente a rescisão do contrato celebrado entre Wilson Amorim Design e Marketing LTDA, CNPJ 57.063.967/0001-30, e [CLIENTE], em razão de [MOTIVO].\n\nReforçamos que esta é uma medida estritamente administrativa. Durante o prazo de aviso prévio, os compromissos e entregas em andamento serão cumpridos normalmente.\n\nEstamos à disposição para qualquer esclarecimento necessário.\n\nDesde já, agradecemos pela parceria.';
+let M = 'c';
+$('#cat').innerHTML = SERV.map((s, i) => '<label class="svc"><input type="checkbox" value="' + i + '" checked><div><b>' + h(s[0]) + '</b><span>' + h(s[1]) + '</span></div></label>').join('');
+$('#rtexto').value = RESC_PADRAO; $('#inicio').value = $('#tinicio').value = new Date().toISOString().slice(0, 10);
+$('#add').onclick = () => { const d = document.createElement('div'); d.className = 'grid'; d.style.gridTemplateColumns = '1fr 2fr auto'; d.innerHTML = '<input type="text" placeholder="Serviço" aria-label="Nome do serviço"><input type="text" placeholder="Descrição" aria-label="Descrição"><button class="btn g s">Remover</button>'; d.querySelector('button').onclick = () => d.remove(); $('#extras').appendChild(d); d.querySelector('input').focus(); };
+kvLer('contratada', CONTRATADA_PADRAO).then(v => { $('#contratada').value = v || CONTRATADA_PADRAO; });
+$('#salvarC').onclick = async () => { try { await kvGravar('contratada', $('#contratada').value.trim()); toast('Dados salvos.'); } catch (e) { toast(e.message); } };
+
+function contrato() {
+  const razao = $('#razao').value.trim(), valor = num($('#valor').value), vig = parseInt($('#vig').value, 10) || 6, min = parseInt($('#min').value, 10) || 3, dia = parseInt($('#dia').value, 10) || 10;
+  if (!razao) throw new Error('Informe o contratante.'); if (isNaN(valor) || valor <= 0) throw new Error('Informe o valor mensal.');
+  const ini = new Date(($('#inicio').value || new Date().toISOString().slice(0, 10)) + 'T12:00:00'), fim = new Date(ini.getFullYear(), ini.getMonth() + vig - 1, 1);
+  const per = MESES[ini.getMonth()] + '/' + ini.getFullYear() + ' a ' + MESES[fim.getMonth()] + '/' + fim.getFullYear(), objeto = $('#objeto').value.trim();
+  const serv = servicosEscolhidos();
+  if (!serv.length) throw new Error('Escolha ao menos um serviço.');
+  const cnpj = $('#cnpj').value.trim(), end = $('#end').value.trim(), desl = $('#desl').value.trim();
+  const O = ['PRIMEIRA', 'SEGUNDA', 'TERCEIRA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÉTIMA', 'OITAVA', 'NONA', 'DÉCIMA', 'DÉCIMA PRIMEIRA'];
+  let n = 0; const cl = t => '<h3>' + O[n++] + ' CLÁUSULA – ' + t + '</h3>', p = t => '<p>' + h(t) + '</p>';
+  let c = '<h1>CONTRATO DE PRESTAÇÃO DE ' + h(objeto.toUpperCase()) + '</h1><h3>CONTRATADA</h3>' + p($('#contratada').value.trim() || CONTRATADA_PADRAO)
+    + '<h3>CONTRATANTE</h3>' + p(razao.toUpperCase() + (cnpj ? ', inscrita no CNPJ ' + cnpj : '') + (end ? ', com sede na ' + end : '') + ($('#resp').value.trim() ? ', neste ato representada por ' + $('#resp').value.trim() : '') + ', doravante denominada CONTRATANTE.')
+    + cl('DO OBJETO') + p('1.1. O presente contrato tem por objeto a prestação de serviços de ' + objeto + ', conforme detalhado nas cláusulas seguintes.') + p('Os serviços têm como finalidade garantir consistência visual, modernidade e alinhamento da marca em todos os pontos de contato institucionais, digitais e comerciais da CONTRATANTE.')
+    + cl('DOS SERVIÇOS') + p('A CONTRATADA executará os seguintes serviços:') + serv.map((s, i) => '<p><b>' + (i + 1) + '. ' + h(s[0]) + '</b></p>' + (s[1] ? p(s[1]) : '') + (s[2] ? '<ul>' + s[2].map(x => '<li>' + h(x) + '</li>').join('') + '</ul>' : '')).join('')
+    + cl('DOS VALORES E FORMAS DE PAGAMENTO') + p('3.1. Os serviços contratados serão remunerados conforme acordado entre as partes, a saber:') + p('I – Valor mensal de ' + moeda(valor) + ' (' + reaisExtenso(valor) + ').') + p('II – Pagos mensalmente, todo dia ' + dd(dia) + ', no período de ' + per + ', subsequente à emissão da Nota Fiscal.') + ($('#setup').value.trim() ? p('Taxa de implantação (setup): ' + $('#setup').value.trim() + ', paga uma única vez no início dos trabalhos.') : '')
+    + (desl ? p('III – O valor inclui ' + desl + ', caso necessário. Visitas extras serão cobradas à parte, mediante prévia autorização da CONTRATANTE.') : '')
+    + p('3.2. Todos os pagamentos deverão ser efetuados mediante depósito ou transferência bancária para a conta jurídica da CONTRATADA, informada na nota fiscal.')
+    + cl('DO INÍCIO DOS TRABALHOS') + p('Os serviços terão início em ' + extenso(ini) + ', com fase de implementação.') + p('A entrega dos trabalhos será feita de forma gradativa, mediante aprovação e fiscalização do CONTRATANTE. Após cada aprovação, dar-se-á sequência às demais etapas previstas.')
+    + cl('DO ATENDIMENTO') + p('O atendimento será realizado de forma online, por meio de e-mail, WhatsApp e chamadas telefônicas, garantindo autenticidade e validade jurídica das comunicações.') + p('O horário de atendimento será de segunda a sexta-feira, das 9h às 17h30, conforme horário de São Paulo/SP.') + p('Reuniões presenciais serão previamente agendadas e realizadas mediante disponibilidade de ambas as partes.')
+    + cl('DAS RESPONSABILIDADES DAS PARTES') + ['I – As partes comprometem-se a contribuir com todas as informações necessárias para o bom cumprimento deste contrato.', 'II – A CONTRATADA deverá executar os serviços com qualidade, zelo e dentro dos prazos acordados.', 'III – O CONTRATANTE compromete-se a fornecer informações, textos, imagens e materiais necessários para a execução das peças.', 'IV – Todas as artes e materiais serão submetidos à revisão e aprovação do CONTRATANTE antes da publicação ou uso comercial.', 'V – A CONTRATADA não se responsabiliza por erros não observados pelo CONTRATANTE após a aprovação final.', 'VI – A falta de informações por parte do CONTRATANTE será interpretada como liberdade criativa da CONTRATADA para execução do material.'].map(p).join('')
+    + cl('DA PROPRIEDADE INTELECTUAL') + p('Após a finalização do serviço contratado e quitação integral dos valores devidos, todo o material desenvolvido passa a ser de propriedade da CONTRATANTE, mantendo-se o direito moral de autoria da CONTRATADA, conforme a Lei nº 9.610/98 (Lei de Direitos Autorais).') + p('A CONTRATADA poderá exibir as criações em seu portfólio profissional (site, redes sociais e apresentações), salvo manifestação formal contrária da CONTRATANTE.')
+    + cl('DA PROTEÇÃO DE DADOS (LGPD)') + p('Em conformidade com a Lei nº 13.709/2018 (Lei Geral de Proteção de Dados), as partes comprometem-se a manter sigilo e segurança sobre quaisquer informações pessoais, técnicas ou corporativas compartilhadas no âmbito deste contrato.') + p('Os dados coletados serão utilizados exclusivamente para fins de execução contratual.')
+    + cl('DA RESCISÃO') + ['I – O contrato poderá ser rescindido por qualquer das partes, mediante aviso prévio de 30 (trinta) dias.', 'II – Durante o prazo do aviso prévio, todos os compromissos e entregas em andamento deverão ser cumpridos normalmente.', 'III – Caso haja cancelamento sem aviso prévio ou antes do prazo mínimo, a parte que der causa arcará com o valor correspondente a um mês de serviço como compensação.'].map(p).join('')
+    + cl('DA VIGÊNCIA') + p('O presente contrato terá vigência de ' + dd(vig) + ' (' + porExtenso(vig) + ') meses, compreendendo o período de ' + per + ', sendo renovado automaticamente por igual período, caso não haja manifestação contrária de qualquer das partes com antecedência mínima de 30 (trinta) dias.') + p('Parágrafo único – Fica estabelecido que o contrato possui prazo mínimo de vigência de ' + dd(min) + ' (' + porExtenso(min) + ') meses, não podendo ser rescindido antes deste período, salvo por descumprimento contratual devidamente comprovado.')
+    + cl('DO FORO') + p('Para dirimir quaisquer controvérsias oriundas deste contrato, as partes elegem o foro da Comarca de São José dos Campos/SP, renunciando a qualquer outro, por mais privilegiado que seja.')
+    + '<h3>ASSINATURAS</h3>' + p('E, por estarem assim justos e contratados, firmam o presente instrumento em duas vias de igual teor e forma, na presença de duas testemunhas.') + p('São José dos Campos, ' + extenso(new Date()) + '.')
+    + '<div class="ass"><div><b>CONTRATANTE</b><br>' + h(razao.toUpperCase()) + (cnpj ? '<br>CNPJ: ' + h(cnpj) : '') + '</div><div><b>CONTRATADA</b><br>WILSON AMORIM DESIGN E MARKETING LTDA<br>CNPJ: 57.063.967/0001-30</div></div>'
+    + '<div class="ass"><div>Testemunha 1</div><div>Testemunha 2</div></div>';
+  return { titulo: 'CONTRATO - ' + razao, corpo: c };
+}
+function rescisao() {
+  const para = $('#rpara').value.trim(); if (!para) throw new Error('Informe o cliente.');
+  const txt = $('#rtexto').value.replace(/\[CLIENTE\]/g, para).split(/\n\s*\n/).map(t => '<p>' + h(t.trim()).replace(/\n/g, '<br>') + '</p>').join('');
+  return { titulo: 'RESCISÃO - ' + para, corpo: '<p>De: Wilson Amorim | Brand &amp; MKT<br>Para: ' + h(para) + '</p><p>São José dos Campos, ' + extenso(new Date()) + '.</p><h1 style="margin-top:26px">' + h($('#rass').value.trim().toUpperCase()) + '</h1>' + txt
+    + '<p style="margin-top:28px">Atenciosamente,</p><p><b>Wilson Flávio de Amorim Batista</b><br>Wilson Amorim Design e Marketing LTDA<br>Contato: 12 99660.2626</p>' };
+}
+$('#editar').onclick = () => { $('#doc').style.display = 'none'; $('#form').style.display = ''; };
+$('#pdf').onclick = () => window.print();
+
+
+/* ================= Contratos 2: Mensalistas, Avulsos, orçamento aprovado e modelos anexados ================= */
+const OBJ_PADRAO = { c: 'Gestão Estratégica de Comunicação e Imagem Corporativa', a: 'Serviços de Design e Comunicação' };
+const NOME_TIPO = { c: 'Contrato para Mensalistas', a: 'Contrato para Serviços Avulsos' };
+function mostrarTipo() {
+  $('#fc').style.display = M === 'r' ? 'none' : ''; $('#fm').style.display = M === 'c' ? '' : 'none'; $('#fa').style.display = M === 'a' ? '' : 'none'; $('#fr').style.display = M === 'r' ? '' : 'none';
+  $('#catWrap').style.display = M === 'c' && !ORC ? '' : 'none';
+  const ob = $('#objeto'); if (!ob.value.trim() || Object.values(OBJ_PADRAO).includes(ob.value.trim())) ob.value = OBJ_PADRAO[M] || ob.value;
+  listarModelos();
+}
+$$('#modelos .chip').forEach(b => b.onclick = () => { M = b.dataset.m; $$('#modelos .chip').forEach(x => x.classList.toggle('on', x === b)); mostrarTipo(); });
+
+/* ---------- Linha de serviço (nome + descrição/peças) ---------- */
+function linhaServico(nome, desc) {
+  $('#add').click(); const ins = $('#extras').lastElementChild.querySelectorAll('input');
+  ins[0].value = nome || ''; ins[1].value = desc || '';
+}
+function servicosEscolhidos() {
+  const cat = M === 'c' && $('#catWrap').style.display !== 'none' ? $$('#cat input:checked').map(i => SERV[i.value]) : [];
+  return cat.concat($$('#extras .grid').map(e => { const [t, d] = e.querySelectorAll('input'); return t.value.trim() ? [t.value.trim(), d.value.trim()] : null; }).filter(Boolean));
+}
+
+/* ---------- Orçamento aprovado (histórico da ferramenta Propostas) ---------- */
+const CAT_PROP = {"emp":[["Design de Marca (Identidade Visual)",null],["Pacote de Peças Digitais",["Timbrado Word","Assinatura de e-mail","Capas e imagens de perfil","Cartão virtual","Figurinhas de WhatsApp","Moldura para story"]],["Combo Apresentação de Negócios",["Apresentação Empresarial (PDF, 8 páginas)","Proposta de Negócios (PDF, 6 páginas)"]],["Papelaria Corporativa",["Cartão de visita","Envelope ofício","Envelope saco","Pasta","Papel timbrado"]],["Peças Institucionais",["Adesivos para frota","Projeto visual de fachada","Crachá editável","Uniformes"]],["Peças para Lojas",["Sacola","Papel de seda","Caixa para e-commerce","Tag","Adesivo","Cartão gratidão","Envelope para encomendas"]],["Website . Tela Estática",null],["Website Institucional",null],["Gerenciamento de Redes Sociais",null],["Naming",null],["Processo de Registro de Marca",null]],"min":[["Design e Identidade Visual",null],["Website e Landing Pages",null],["Direção Criativa",null],["Redes Sociais",null],["Projeções e Comunicação Visual dos Cultos",null],["Marca de Ministério",null]]};
+function resumoProp(e) {
+  if (Array.isArray(e.resumo) && e.resumo.length) return e.resumo;
+  const c = CAT_PROP[e.m === 'emp' ? 'emp' : 'min'] || [];
+  return (e.c || []).filter(i => c[i]).map(i => ({ nome: c[i][0], pecas: e.pc && e.pc[i] ? e.pc[i].filter(x => x[1]).map(x => x[0]) : (c[i][1] || []) }))
+    .concat((e.x || []).filter(x => x[0]).map(x => ({ nome: x[0], pecas: x[1] ? [x[1]] : [] })));
+}
+let PROPS = [], ORC = null, CLIENTES = null;
+const norm = s => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim();
+function caixaOrc(e) {
+  return '<div class="card" style="padding:18px;background:#FAFAFA"><b>' + h(e.cliente) + (e.valor ? ' · R$ ' + h(e.valor) : '') + (e.setup ? ' + setup ' + h(e.setup) : '') + '</b>'
+    + resumoProp(e).map(s => '<div style="padding-top:8px;font-size:13px"><b>' + h(s.nome) + '</b>' + (s.pecas.length ? '<span class="muted">: ' + h(s.pecas.join(', ')) + '</span>' : '') + '</div>').join('')
+    + (e.pag ? '<p class="muted" style="margin:10px 0 0;white-space:pre-line">' + h(e.pag) + '</p>' : '') + '</div>';
+}
+async function dadosDoCliente(nome) {
+  try { if (!CLIENTES) CLIENTES = (await api('dados')).clientes || []; } catch (e) { CLIENTES = []; }
+  const n = norm(nome); if (!n) return null;
+  return CLIENTES.find(c => Object.values(c).some(v => typeof v === 'string' && v.length > 2 && (norm(v) === n || (norm(v).length > 4 && (norm(v).includes(n) || n.includes(norm(v))))))) || null;
+}
+const campoDe = (c, re) => { const k = Object.keys(c || {}).find(k => re.test(norm(k))); return k ? String(c[k] || '').trim() : ''; };
+const por = (id, v) => { if (v && !$(id).value.trim()) $(id).value = v; };
+async function escolherOrc(r) {
+  ORC = r ? r.e : null; $('#orcInfo').innerHTML = ORC ? caixaOrc(ORC) : '';
+  if (!ORC) { mostrarTipo(); return; }
+  const e = ORC;
+  $('#razao').value = e.cliente || $('#razao').value; $('#resp').value = e.resp || $('#resp').value;
+  $('#extras').innerHTML = ''; resumoProp(e).forEach(s => linhaServico(s.nome, s.pecas.join(', ')));
+  if (M === 'c') { $('#valor').value = e.valor || ''; $('#setup').value = e.setup || ''; }
+  else { $('#tvalor').value = e.valor || ''; $('#tpag').value = e.pag || ''; $('#tprazo').value = e.prazo || ''; }
+  mostrarTipo();
+  const c = await dadosDoCliente(e.cliente);
+  if (c) { por('#cnpj', campoDe(c, /cnpj|documento|cpf/)); por('#end', campoDe(c, /endere/)); const rz = campoDe(c, /razao/); if (rz) $('#razao').value = rz; por('#resp', campoDe(c, /respons|contato/)); }
+}
+kvLer('propostas', []).then(L => {
+  PROPS = Array.isArray(L) ? L : [];
+  $('#orc').innerHTML = '<option value="">Nenhum (preencher à mão)</option>' + PROPS.map((r, i) => '<option value="' + i + '">' + h(r.e.cliente + ' · ' + r.q + (r.e.valor ? ' · R$ ' + r.e.valor : '')) + '</option>').join('');
+  if (!PROPS.length) $('#orc').innerHTML = '<option value="">Nenhuma proposta no histórico ainda</option>';
+});
+$('#orc').onchange = () => escolherOrc(PROPS[$('#orc').value] || null);
+
+/* ---------- Modelos anexados (o texto do seu contrato vira modelo reaproveitável) ---------- */
+const MARC = [['CONTRATANTE', 'Contratante'], ['CNPJ', 'CNPJ/CPF'], ['ENDERECO', 'Endereço'], ['RESPONSAVEL', 'Responsável'], ['OBJETO', 'Título do serviço'], ['SERVICOS', 'Serviços'], ['VALOR', 'Valor'], ['VALOR_EXTENSO', 'Valor por extenso'], ['PAGAMENTO', 'Forma de pagamento'], ['PRAZO', 'Prazo de entrega'], ['INICIO', 'Início'], ['VIGENCIA', 'Vigência'], ['DIA', 'Dia do pagamento'], ['DATA', 'Data de hoje']];
+let MODELOS = [];
+const PEDACO = 20000;
+async function modelosCarregar() { MODELOS = await kvLer('contratosModelos', []); if (!Array.isArray(MODELOS)) MODELOS = []; listarModelos(); }
+function listarModelos() {
+  const sel = $('#modelo'); if (!sel) return; const v = sel.value, meus = MODELOS.filter(m => m.tipo === M);
+  sel.innerHTML = '<option value="">Modelo padrão Wilson Amorim (' + (M === 'a' ? 'avulsos' : 'mensalistas') + ')</option>' + meus.map(m => '<option value="' + m.id + '">' + h(m.nome) + '</option>').join('');
+  if (meus.some(m => m.id === v)) sel.value = v;
+  $('#qtdMod').textContent = MODELOS.length ? MODELOS.length + (MODELOS.length === 1 ? ' modelo anexado' : ' modelos anexados') : '';
+}
+async function modeloTexto(m) { const p = []; for (let i = 0; i < m.partes; i++) p.push(await kvLer('contratoModelo_' + m.id + '_' + i, '')); return p.join(''); }
+async function modeloSalvar(m, txt) {
+  const partes = Math.max(1, Math.ceil(txt.length / PEDACO));
+  for (let i = 0; i < partes; i++) await kvGravar('contratoModelo_' + m.id + '_' + i, txt.slice(i * PEDACO, (i + 1) * PEDACO));
+  for (let i = partes; i < (m.partes || 0); i++) await kvGravar('contratoModelo_' + m.id + '_' + i, '');
+  m.partes = partes; MODELOS = MODELOS.filter(x => x.id !== m.id).concat([m]); await kvGravar('contratosModelos', MODELOS); listarModelos();
+}
+async function modeloExcluir(m) {
+  for (let i = 0; i < (m.partes || 0); i++) await kvGravar('contratoModelo_' + m.id + '_' + i, '');
+  MODELOS = MODELOS.filter(x => x.id !== m.id); await kvGravar('contratosModelos', MODELOS); listarModelos();
+}
+
+/* Leitura do arquivo: Word (.docx), PDF com texto, .txt/.md e .html */
+const carregarJS = src => new Promise((ok, erro) => { const s = document.createElement('script'); s.src = src; s.onload = ok; s.onerror = () => erro(new Error('Sem internet para ler o arquivo.')); document.head.appendChild(s); });
+async function lerArquivo(f) {
+  const n = f.name.toLowerCase();
+  if (/\.(txt|md)$/.test(n)) return await f.text();
+  if (/\.html?$/.test(n)) { const d = new DOMParser().parseFromString(await f.text(), 'text/html'); return [...d.body.querySelectorAll('h1,h2,h3,h4,p,li')].map(x => x.innerText.trim()).filter(Boolean).join('\n\n') || d.body.innerText; }
+  if (/\.docx$/.test(n)) {
+    if (!window.mammoth) await carregarJS('https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js');
+    const r = await mammoth.extractRawText({ arrayBuffer: await f.arrayBuffer() }); return r.value;
+  }
+  if (/\.pdf$/.test(n)) {
+    if (!window.pdfjsLib) await carregarJS('https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.min.js');
+    pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdn.jsdelivr.net/npm/pdfjs-dist@3.11.174/build/pdf.worker.min.js';
+    const pdf = await pdfjsLib.getDocument({ data: await f.arrayBuffer() }).promise, out = [];
+    for (let i = 1; i <= pdf.numPages; i++) {
+      const it = (await (await pdf.getPage(i)).getTextContent()).items; let linha = '', y = null, ant = null;
+      it.forEach(t => { const ty = t.transform[5]; if (y !== null && Math.abs(ty - y) > 2) { out.push({ t: linha.trim(), gap: ant !== null ? Math.abs(ant - y) : 0 }); ant = y; linha = ''; } else if (ant === null && y !== null) ant = y; linha += t.str; y = ty; if (t.hasEOL) { } });
+      if (linha.trim()) out.push({ t: linha.trim(), gap: 0 });
+    }
+    // Junta linhas em parágrafos: linha que termina com ponto, ou título em maiúsculas, fecha o parágrafo.
+    const ps = []; let cur = '';
+    out.forEach(l => { if (!l.t) return; const tit = l.t.length < 120 && /[A-ZÁÉÍÓÚ]/.test(l.t) && l.t === l.t.toUpperCase();
+      if (tit) { if (cur) ps.push(cur); ps.push(l.t); cur = ''; return; }
+      cur = cur ? cur + ' ' + l.t : l.t; if (/[.:;]$/.test(l.t)) { ps.push(cur); cur = ''; } });
+    if (cur) ps.push(cur);
+    const txt = ps.join('\n\n'); if (txt.replace(/\s/g, '').length < 50) throw new Error('Este PDF parece ser imagem (escaneado). Envie o Word (.docx) ou um PDF com texto.'); return txt;
+  }
+  if (/\.doc$/.test(n)) throw new Error('Arquivo .doc antigo: abra no Word e salve como .docx.');
+  throw new Error('Formato não aceito. Use .docx, .pdf, .txt ou .html.');
+}
+
+/* Editor do modelo: marcadores entram onde os dados mudam a cada contrato */
+function editorModelo(m, txt) {
+  const mod = document.createElement('div'); mod.className = 'mod';
+  mod.innerHTML = '<div class="gav"><div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:22px">' + (m.criado ? 'Editar modelo' : 'Novo modelo de contrato') + '</h2><button class="btn g s" data-x>Fechar</button></div>'
+    + '<div class="grid"><label>Nome do modelo<input type="text" id="mNome"></label><label>Tipo<select id="mTipo"><option value="c">Contrato para Mensalistas</option><option value="a">Contrato para Serviços Avulsos</option></select></label></div>'
+    + '<div class="card" style="padding:16px;display:flex;flex-direction:column;gap:12px"><b style="font-size:14px">Trocar os dados do contrato antigo por marcadores</b><span class="muted">Ex.: digite o nome do cliente antigo e escolha "Contratante". Todas as ocorrências são trocadas de uma vez.</span>'
+    + '<div class="grid" style="grid-template-columns:2fr 1fr auto"><input type="text" id="mVelho" placeholder="Texto do contrato antigo (ex.: ZEENTECH LTDA)"><select id="mMarc">' + MARC.map(x => '<option value="' + x[0] + '">' + x[1] + '</option>').join('') + '</select><button class="btn s" id="mTrocar">Trocar todas</button></div></div>'
+    + '<div><span class="muted">Ou selecione um trecho no texto e clique no marcador:</span><div class="chips" id="mChips" style="margin-top:8px">' + MARC.map(x => '<button class="chip" style="min-height:34px;font-size:12px" data-k="' + x[0] + '">' + x[1] + '</button>').join('') + '</div></div>'
+    + '<label>Texto do modelo <small>parágrafos separados por linha em branco; linhas em MAIÚSCULAS viram títulos de cláusula</small><textarea id="mTxt" rows="18" style="font-size:13px"></textarea></label>'
+    + '<div class="row" style="justify-content:space-between">' + (m.criado ? '<button class="btn g s" id="mDel" style="color:#B00020">Excluir modelo</button>' : '<span></span>') + '<button class="btn" id="mOk">Salvar modelo</button></div></div>';
+  document.body.appendChild(mod);
+  const q = s => mod.querySelector(s), ta = q('#mTxt');
+  q('#mNome').value = m.nome || ''; q('#mTipo').value = m.tipo || (M === 'r' ? 'c' : M); ta.value = txt;
+  q('[data-x]').onclick = () => mod.remove();
+  q('#mTrocar').onclick = () => { const v = q('#mVelho').value; if (!v.trim()) return; const n = ta.value.split(v).length - 1; ta.value = ta.value.split(v).join('{{' + q('#mMarc').value + '}}'); toast(n ? n + (n === 1 ? ' troca feita.' : ' trocas feitas.') : 'Texto não encontrado. Confira maiúsculas e acentos.'); };
+  mod.querySelectorAll('[data-k]').forEach(b => b.onclick = () => { const a = ta.selectionStart, z = ta.selectionEnd, k = '{{' + b.dataset.k + '}}';
+    ta.value = ta.value.slice(0, a) + k + ta.value.slice(z); ta.focus(); ta.selectionStart = ta.selectionEnd = a + k.length; });
+  if (q('#mDel')) q('#mDel').onclick = async () => { if (!confirm('Excluir o modelo "' + m.nome + '"? O arquivo original no seu computador não é afetado.')) return; try { await modeloExcluir(m); mod.remove(); toast('Modelo excluído.'); } catch (e) { toast(e.message); } };
+  q('#mOk').onclick = async () => {
+    const nome = q('#mNome').value.trim(), t = ta.value.trim(); if (!nome) return toast('Dê um nome ao modelo.'); if (!t) return toast('O texto está vazio.');
+    const b = q('#mOk'); b.disabled = true; b.textContent = 'Salvando…';
+    try { await modeloSalvar(Object.assign(m, { id: m.id || Date.now().toString(36), nome, tipo: q('#mTipo').value, criado: m.criado || new Date().toISOString().slice(0, 10) }), t); mod.remove(); toast('Modelo salvo.');
+      if (m.tipo !== M && M !== 'r') $('#modelos [data-m="' + m.tipo + '"]').click(); $('#modelo').value = m.id; }
+    catch (e) { toast(e.message); b.disabled = false; b.textContent = 'Salvar modelo'; }
+  };
+}
+$('#arq').onchange = async () => {
+  const f = $('#arq').files[0]; $('#arq').value = ''; if (!f) return;
+  toast('Lendo ' + f.name + '…');
+  try { const t = (await lerArquivo(f)).replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim(); editorModelo({ nome: f.name.replace(/\.[^.]+$/, ''), tipo: M === 'r' ? 'c' : M }, t); }
+  catch (e) { toast(e.message); }
+};
+$('#anexar').onclick = () => $('#arq').click();
+$('#gerir').onclick = () => {
+  const mod = document.createElement('div'); mod.className = 'mod';
+  const tipo = t => t === 'a' ? 'Serviços Avulsos' : 'Mensalistas';
+  mod.innerHTML = '<div class="gav"><div class="row" style="justify-content:space-between"><h2 style="margin:0;font-size:22px">Modelos anexados</h2><button class="btn g s" data-x>Fechar</button></div>'
+    + (MODELOS.length ? MODELOS.map(m => '<div class="row card" style="padding:14px 18px;justify-content:space-between"><div><b>' + h(m.nome) + '</b><div class="muted">' + tipo(m.tipo) + ' · anexado em ' + h(m.criado.split('-').reverse().join('/')) + '</div></div><button class="btn g s" data-ed="' + m.id + '">Abrir</button></div>').join('') : '<p class="muted">Nenhum modelo anexado ainda.</p>')
+    + '<button class="btn" data-novo>Anexar modelo de contrato</button></div>';
+  document.body.appendChild(mod);
+  mod.querySelector('[data-x]').onclick = () => mod.remove();
+  mod.querySelector('[data-novo]').onclick = () => { mod.remove(); $('#arq').click(); };
+  mod.querySelectorAll('[data-ed]').forEach(b => b.onclick = async () => { const m = MODELOS.find(x => x.id === b.dataset.ed); b.textContent = 'Abrindo…'; try { const t = await modeloTexto(m); mod.remove(); editorModelo(m, t); } catch (e) { toast(e.message); } });
+};
+modelosCarregar();
+
+/* ---------- Valores comuns aos modelos ---------- */
+function valores() {
+  const razao = $('#razao').value.trim(); if (!razao) throw new Error('Informe o contratante.');
+  const serv = servicosEscolhidos(); if (!serv.length) throw new Error('Escolha ou escreva ao menos um serviço.');
+  const v = num(M === 'c' ? $('#valor').value : $('#tvalor').value); if (isNaN(v) || v <= 0) throw new Error(M === 'c' ? 'Informe o valor mensal.' : 'Informe o valor total.');
+  const ini = new Date(((M === 'c' ? $('#inicio') : $('#tinicio')).value || new Date().toISOString().slice(0, 10)) + 'T12:00:00'), vig = parseInt($('#vig').value, 10) || 6;
+  return { razao, serv, v, ini, vig, CONTRATANTE: razao.toUpperCase(), CNPJ: $('#cnpj').value.trim(), ENDERECO: $('#end').value.trim(), RESPONSAVEL: $('#resp').value.trim(), OBJETO: $('#objeto').value.trim(),
+    VALOR: moeda(v), VALOR_EXTENSO: reaisExtenso(v), PAGAMENTO: M === 'c' ? 'mensalmente, todo dia ' + dd(parseInt($('#dia').value, 10) || 10) : $('#tpag').value.trim(),
+    PRAZO: M === 'a' ? $('#tprazo').value.trim() : '', INICIO: extenso(ini), VIGENCIA: M === 'c' ? dd(vig) + ' (' + porExtenso(vig) + ') meses' : '', DIA: dd(parseInt($('#dia').value, 10) || 10), DATA: extenso(new Date()) };
+}
+const servicosHTML = serv => serv.map((s, i) => '<p><b>' + (i + 1) + '. ' + h(s[0]) + '</b></p>' + (s[1] ? '<p>' + h(s[1]) + '</p>' : '') + (s[2] ? '<ul>' + s[2].map(x => '<li>' + h(x) + '</li>').join('') + '</ul>' : '')).join('');
+
+/* Contrato gerado a partir de um modelo anexado */
+async function porModelo(m) {
+  const V = valores(), txt = await modeloTexto(m), falta = '<span style="background:#FFF3B0">________</span>';
+  const blocos = txt.split(/\n\s*\n/).map(b => b.trim()).filter(Boolean);
+  const html = blocos.map((b, i) => {
+    if (/^\{\{SERVICOS\}\}$/.test(b)) return servicosHTML(V.serv);
+    let x = h(b).replace(/\n/g, '<br>').replace(/\{\{([A-Z_]+)\}\}/g, (all, k) => k === 'SERVICOS' ? V.serv.map(s => h(s[0]) + (s[1] ? ' (' + h(s[1]) + ')' : '')).join('; ') : (k in V && V[k] ? h(V[k]) : falta));
+    const tit = b.length < 140 && /[A-ZÁÉÍÓÚ]/.test(b) && b === b.toUpperCase() && !/\{\{/.test(b);
+    return tit ? (i === 0 ? '<h1>' + x + '</h1>' : '<h3>' + x + '</h3>') : '<p>' + x + '</p>';
+  }).join('');
+  return { titulo: 'CONTRATO - ' + V.razao, corpo: html };
+}
+
+/* Modelo padrão para Serviços Avulsos (projeto com início, entrega e fim) */
+function avulso() {
+  const V = valores(), aj = parseInt($('#tajustes').value, 10) || 2, prazo = V.PRAZO, pag = V.PAGAMENTO;
+  const O = ['PRIMEIRA', 'SEGUNDA', 'TERCEIRA', 'QUARTA', 'QUINTA', 'SEXTA', 'SÉTIMA', 'OITAVA', 'NONA', 'DÉCIMA', 'DÉCIMA PRIMEIRA', 'DÉCIMA SEGUNDA', 'DÉCIMA TERCEIRA'];
+  let n = 0; const cl = t => '<h3>' + O[n++] + ' CLÁUSULA – ' + t + '</h3>', p = t => '<p>' + h(t) + '</p>';
+  const contratante = V.CONTRATANTE + (V.CNPJ ? ', inscrita no CNPJ/CPF ' + V.CNPJ : '') + (V.ENDERECO ? ', com sede na ' + V.ENDERECO : '') + (V.RESPONSAVEL ? ', neste ato representada por ' + V.RESPONSAVEL : '') + ', doravante denominada CONTRATANTE.';
+  const c = '<h1>CONTRATO DE PRESTAÇÃO DE ' + h(V.OBJETO.toUpperCase()) + '</h1><h3>CONTRATADA</h3>' + p($('#contratada').value.trim() || CONTRATADA_PADRAO) + '<h3>CONTRATANTE</h3>' + p(contratante)
+    + cl('DO OBJETO') + p('1.1. O presente contrato tem por objeto a prestação de ' + V.OBJETO + ', em caráter avulso (por projeto), conforme o orçamento aprovado pela CONTRATANTE e detalhado na cláusula seguinte.') + p('1.2. Serviços ou peças não listados neste contrato serão orçados à parte e só serão executados mediante nova aprovação da CONTRATANTE.')
+    + cl('DOS SERVIÇOS E ENTREGÁVEIS') + p('A CONTRATADA executará os seguintes serviços e entregará as seguintes peças:') + servicosHTML(V.serv)
+    + cl('DO VALOR E DA FORMA DE PAGAMENTO') + p('3.1. Pela execução dos serviços, a CONTRATANTE pagará à CONTRATADA o valor total de ' + V.VALOR + ' (' + V.VALOR_EXTENSO + ').') + (pag ? '<p>3.2. Forma de pagamento: ' + h(pag).replace(/\n/g, '<br>') + '</p>' : p('3.2. O pagamento será realizado conforme as condições do orçamento aprovado.'))
+    + p('3.3. Os pagamentos deverão ser efetuados por PIX, boleto ou transferência bancária para a conta jurídica da CONTRATADA, mediante emissão de Nota Fiscal.') + p('3.4. O atraso no pagamento suspende a execução e a entrega dos serviços até a sua regularização.')
+    + cl('DO PRAZO E DA EXECUÇÃO') + p('4.1. Os trabalhos terão início em ' + V.INICIO + ', após a confirmação do pagamento inicial e o recebimento do briefing e dos materiais necessários.') + p('4.2. ' + (prazo ? 'O prazo de entrega é de ' + prazo + ', contado a partir do início dos trabalhos.' : 'O prazo de entrega será o informado no orçamento aprovado, contado a partir do início dos trabalhos.') + ' Atrasos no envio de informações, materiais ou aprovações por parte da CONTRATANTE prorrogam o prazo pelo mesmo período.')
+    + cl('DO BRIEFING E DAS APROVAÇÕES') + ['I – A CONTRATANTE fornecerá o briefing, textos, logotipos, imagens e demais materiais necessários à execução dos serviços.', 'II – Cada etapa será apresentada à CONTRATANTE para aprovação. As aprovações e solicitações de ajuste serão feitas por escrito, por e-mail ou WhatsApp, com validade para todos os fins deste contrato.', 'III – Estão incluídas até ' + dd(aj) + ' (' + porExtenso(aj) + ') rodadas de ajustes por peça. Ajustes adicionais, ou mudanças de direção após a aprovação, serão orçados à parte.', 'IV – A ausência de resposta da CONTRATANTE por 15 (quinze) dias após o envio de uma etapa será considerada aprovação tácita, permitindo a continuidade do projeto.', 'V – A CONTRATADA não se responsabiliza por erros não observados pela CONTRATANTE após a aprovação final.'].map(p).join('')
+    + cl('DA ENTREGA') + p('Concluídos os serviços e quitado o valor total, a CONTRATADA entregará os arquivos finais nos formatos adequados ao uso previsto, por meio digital (link de download, e-mail ou WhatsApp). Arquivos abertos e editáveis só serão entregues se previstos no orçamento aprovado.')
+    + cl('DO ATENDIMENTO') + p('O atendimento será realizado de forma online, por meio de e-mail, WhatsApp e chamadas telefônicas, garantindo autenticidade e validade jurídica das comunicações.') + p('O horário de atendimento será de segunda a sexta-feira, das 9h às 17h30, conforme horário de São Paulo/SP.')
+    + cl('DA PROPRIEDADE INTELECTUAL') + p('Após a entrega e a quitação integral dos valores devidos, todo o material desenvolvido passa a ser de propriedade da CONTRATANTE, mantendo-se o direito moral de autoria da CONTRATADA, conforme a Lei nº 9.610/98 (Lei de Direitos Autorais).') + p('A CONTRATADA poderá exibir as criações em seu portfólio profissional (site, redes sociais e apresentações), salvo manifestação formal contrária da CONTRATANTE.')
+    + cl('DA PROTEÇÃO DE DADOS (LGPD)') + p('Em conformidade com a Lei nº 13.709/2018 (Lei Geral de Proteção de Dados), as partes comprometem-se a manter sigilo e segurança sobre quaisquer informações pessoais, técnicas ou corporativas compartilhadas no âmbito deste contrato.') + p('Os dados coletados serão utilizados exclusivamente para fins de execução contratual.')
+    + cl('DO CANCELAMENTO') + ['I – A CONTRATANTE poderá cancelar o projeto a qualquer momento, mediante comunicação por escrito.', 'II – Em caso de cancelamento após o início dos trabalhos, os valores já pagos não serão devolvidos, por corresponderem às etapas executadas e à reserva de agenda da CONTRATADA.', 'III – Se as etapas executadas superarem o valor já pago, a CONTRATANTE pagará a diferença proporcional ao trabalho realizado.', 'IV – O projeto parado por falta de retorno da CONTRATANTE por mais de 60 (sessenta) dias poderá ser encerrado pela CONTRATADA, aplicando-se o disposto nos itens II e III.'].map(p).join('')
+    + cl('DO FORO') + p('Para dirimir quaisquer controvérsias oriundas deste contrato, as partes elegem o foro da Comarca de São José dos Campos/SP, renunciando a qualquer outro, por mais privilegiado que seja.')
+    + '<h3>ASSINATURAS</h3>' + p('E, por estarem assim justos e contratados, firmam o presente instrumento em duas vias de igual teor e forma, podendo ser assinado eletronicamente.') + p('São José dos Campos, ' + V.DATA + '.')
+    + '<div class="ass"><div><b>CONTRATANTE</b><br>' + h(V.CONTRATANTE) + (V.CNPJ ? '<br>CNPJ/CPF: ' + h(V.CNPJ) : '') + '</div><div><b>CONTRATADA</b><br>WILSON AMORIM DESIGN E MARKETING LTDA<br>CNPJ: 57.063.967/0001-30</div></div>';
+  return { titulo: 'CONTRATO - ' + V.razao, corpo: c };
+}
+
+$('#gerar').onclick = async () => {
+  $('#erro').textContent = ''; let r;
+  try {
+    const m = M !== 'r' && MODELOS.find(x => x.id === $('#modelo').value);
+    if (m) { $('#gerar').textContent = 'Gerando…'; r = await porModelo(m); } else r = M === 'c' ? contrato() : M === 'a' ? avulso() : rescisao();
+  } catch (e) { $('#erro').textContent = e.message; return; } finally { $('#gerar').textContent = 'Gerar documento'; }
+  $('#corpo').innerHTML = r.corpo; $('#dcab').textContent = M === 'r' ? 'Comunicado' : NOME_TIPO[M]; document.title = r.titulo;
+  $('#form').style.display = 'none'; $('#doc').style.display = 'block'; window.scrollTo(0, 0);
+};
+mostrarTipo();
+</script></body></html>
