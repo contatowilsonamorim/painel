@@ -210,12 +210,12 @@ function render() {
   const adv = D.papel === 'advogada', n = pendentes().filter(e => e.tipo !== 'lembrete').length;
   document.title = (n ? '(' + n + ') ' : '') + 'Atendimento · Hub';
   const nav = adv ? [['responder', 'Responder agora'], ['registro', 'Registro de marca']]
-    : [['responder', 'Responder agora'], ['projetos', 'Projetos'], ['registro', 'Registro de marca'], ['clientes', 'Clientes'], ['financeiro', 'Financeiro e relatórios'], ['comunicados', 'Comunicados'], ['config', 'Configurações']];
+    : [['responder', 'Responder agora'], ['projetos', 'Projetos'], ['registro', 'Registro de marca'], ['clientes', 'Clientes'], ['propostas', 'Propostas'], ['financeiro', 'Financeiro e relatórios'], ['comunicados', 'Comunicados'], ['config', 'Configurações']];
   $('#raiz').innerHTML = `<div class="app"><aside class="sb"><a class="lg" href="../">${LOGO()}<span>Hub ›</span><b>Atendimento</b></a>
     ${nav.map(([k, t]) => `<a class="it ${ROTA === k ? 'on' : ''}" href="#${k}" data-r="${k}">${t}${k === 'responder' && n ? `<span class="ct">${n}</span>` : ''}</a>`).join('')}
     <div class="rod">${PC.ligado() ? 'Avisos no PC ligados.<br>Insistir a cada ' + h(D.config.intervalo || 10) + ' min.' : '<button class="btn" id="pcOn" style="width:100%;margin-bottom:8px">Ligar avisos no PC</button>'}${adv ? '<br>Acesso da advogada: só os registros de marca.' : ''}<br><button class="lnk" id="sair" style="padding:6px 0 0">Sair</button></div></aside>
     <main id="main"></main></div><nav class="mob">${nav.map(([k, t]) => `<a href="#${k}" data-r="${k}" class="${ROTA === k ? 'on' : ''}">${t.split(' ')[0]}${k === 'responder' && n ? ' (' + n + ')' : ''}</a>`).join('')}</nav>`;
-  $$('[data-r]').forEach(a => a.onclick = e => { e.preventDefault(); ROTA = a.dataset.r; location.hash = ROTA; render(); window.scrollTo(0, 0); });
+  $$('[data-r]').forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.r === 'propostas') { location.href = '../#/propostas'; return; } ROTA = a.dataset.r; location.hash = ROTA; render(); window.scrollTo(0, 0); });
   $('#sair').onclick = sair; if ($('#pcOn')) $('#pcOn').onclick = ligarPC;
   ({ responder: telaResponder, projetos: telaProjetos, registro: telaRegistro, clientes: telaClientes, financeiro: telaFinanceiro, comunicados: telaComunicados, config: telaConfig }[ROTA] || telaResponder)();
 }
@@ -357,7 +357,9 @@ function tabProposta(p, el) {
     <div class="g2" style="margin-top:12px"><label class="f">Prazo<input class="campo" id="pPrazo" value="${h(pr.prazo || '')}"></label><label class="f">Condições de pagamento<input class="campo" id="pCond" value="${h(pr.condicoes || '')}"></label></div>
     <label class="f" style="margin-top:12px">Observações<textarea class="campo" id="pObs">${h(pr.obs || '')}</textarea></label>
     <div class="row" style="margin-top:16px"><button class="btn" id="pSalvar">Salvar</button><button class="btn zp" id="pEnviar">Enviar ao cliente</button><span id="pSt" style="color:var(--mu);font-size:12px"></span></div>
-    <p style="color:var(--mu);font-size:12px;margin:10px 0 0">Para a proposta completa em PDF, use a sua skill de proposta comercial e anexe o PDF na aba Arquivos (categoria Proposta): ele aparece para o cliente junto com o botão Aprovar.</p></div>`;
+    <div class="row" style="margin-top:14px"><button class="btn gh" id="pCompleta">Gerar proposta completa em PDF</button></div>
+    <p style="color:var(--mu);font-size:12px;margin:10px 0 0">Abre a ferramenta Propostas (a mesma do menu do Hub) já com o nome e o WhatsApp do cliente. Lá você gera o PDF e envia pelo WhatsApp. Para o cliente aprovar pelo link, anexe o PDF na aba Arquivos (categoria Proposta).</p></div>`;
+  $('#pCompleta', el).onclick = () => { const c = cli(p.clienteId); location.href = '../#/propostas/' + encodeURIComponent(JSON.stringify({ cliente: c.empresa || c.nome, resp: c.empresa ? c.nome : '', zap: c.whatsapp || '' })); };
   const num = v => { v = String(v || '').replace(/[^\d,.]/g, ''); if (/,\d{1,2}$/.test(v)) v = v.replace(/\./g, '').replace(',', '.'); else v = v.replace(/[.,](?=\d{3}(\D|$))/g, '').replace(',', '.'); return Number(v) || 0; };
   const ler = () => { const itens = $$('[data-d]', el).map((x, k) => ({ desc: x.value.trim(), valor: num($(`[data-v="${k}"]`, el).value) })).filter(x => x.desc);
     const soma = itens.reduce((s, x) => s + x.valor, 0), tot = num($('#pTot').value) || soma;
