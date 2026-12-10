@@ -35,6 +35,7 @@ function doPost(e) {
   try {
     var d = JSON.parse(e.postData.contents || '{}');
     lock.waitLock(20000);
+    if (d.eventType === 'FORM_RESPONSE') d = tallyParaBriefing(d);
     var r = rotear(d);
     return saida({ ok: true, dados: r === undefined ? null : r });
   } catch (err) {
@@ -620,3 +621,35 @@ function rotinaDiaria() {
 }
 
 function brl(v) { return 'R$ ' + (Number(v) || 0).toFixed(2).replace('.', ',').replace(/\B(?=(\d{3})+(?!\d))/g, '.'); }
+
+/* ---------- Tally: a resposta do briefing chega aqui e entra no projeto do cliente ---------- */
+var TALLY_FORMS = { vXNG0g: 'naming' };
+var TALLY_MAPA = { naming: {
+  'Setor de atuação': 'setor', 'O que a empresa vai oferecer?': 'oque', 'Para quem?': 'publico', 'Canal de venda': 'canal', 'Onde a empresa vai atuar?': 'alcance',
+  'Quais são os diferenciais da empresa?': 'diferenciais', 'Quem são os principais concorrentes?': 'concorrentes', 'Quais estilos de nome agradam mais a você?': 'estilos',
+  'Como a marca deve soar?': 'soar', 'Idioma do nome': 'idioma', 'Há nomes de empresas que você admira?': 'gosta', 'O que você não quer no nome?': 'nao_quer',
+  'Gostaria de um nome ligado à família ou à tradição?': 'familia', 'Se sim ou talvez, quais referências?': 'familia_refs', 'Já pensou em algum nome?': 'ja_pensou',
+  'O que a sua empresa pode oferecer ao mundo?': 'proposito', 'Observações adicionais': 'obs' } };
+function tallyParaBriefing(d) {
+  var dt = d.data || {}, oc = {}, bruto = {}, dados = {};
+  (dt.fields || []).forEach(function (f) {
+    var v = f.value, rot = String(f.label || '').trim();
+    if (f.type === 'HIDDEN_FIELDS') { oc[rot] = v; return; }
+    if (typeof v === 'boolean' || v === null || v === undefined || v === '') return;
+    if (Array.isArray(v) && f.options) v = v.map(function (id) { var o = f.options.filter(function (x) { return x.id === id; })[0]; return o ? o.text : id; });
+    if (Array.isArray(v) && f.type !== 'CHECKBOXES' && f.type !== 'MULTI_SELECT') v = v.join(', ');
+    bruto[rot] = v;
+  });
+  var servico = oc.s || TALLY_FORMS[dt.formId] || 'naming', mapa = TALLY_MAPA[servico] || {};
+  Object.keys(bruto).forEach(function (k) { dados[mapa[k] || ('x_' + k)] = bruto[k]; });
+  var token = oc.c || '';
+  if (!token) {
+    var fone = String(bruto['Seu WhatsApp'] || '').replace(/\D/g, '').slice(-8);
+    if (fone.length === 8) ler('clientes').forEach(function (c) {
+      if (String(c.whatsapp || '').replace(/\D/g, '').slice(-8) !== fone) return;
+      ler('projetos').forEach(function (p) { if (p.clienteId === c.id && p.status === 'ativo' && String(p.servicos).split(',').indexOf(servico) >= 0) token = p.token; });
+    });
+  }
+  if (!token) throw new Error('Resposta do Tally sem cliente identificado.');
+  return { acao: 'cliente.briefing', token: token, servico: servico, dados: dados, final: true };
+}

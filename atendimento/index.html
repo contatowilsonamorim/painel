@@ -697,12 +697,18 @@ function colFinal(p, el) {
   $('#fnMail', el).onclick = () => mailPara(p, 'Projeto finalizado: baixe os seus arquivos', T.value);
 }
 
+const TALLY = { naming: 'vXNG0g' };
+const linkTally = (p, id) => 'https://tally.so/r/' + TALLY[id] + '?c=' + encodeURIComponent(p.token) + '&s=' + id;
+const msgTally = (p, id) => 'Olá, ' + (String(cli(p.clienteId).nome || '').split(' ')[0] || 'tudo bem') + '! Segue o briefing de ' + servNome(id) + '. Leva cerca de 8 minutos e dá para responder pelo celular:\n' + linkTally(p, id);
 function guiaBriefing(p, el) {
   const lib = etAt(p) === 'briefing', c = cli(p.clienteId);
   el.innerHTML = `<div class="box"><h3>Formulários de briefing</h3><p style="color:var(--mu);margin:0 0 12px">O cliente preenche pelo celular, no link dele. Salva a cada parte, então ele pode parar e voltar. ${lib ? '<b style="color:var(--gr)">Já está liberado no link do cliente.</b>' : 'Hoje o link dele mostra a etapa <b style="color:var(--tx)">' + h(colNome(p, etAt(p))) + '</b>. Para ele preencher agora, libere o briefing.'}</p>
     ${servs(p).map(id => { const b = (ATD.servico(id) || {}).briefing || [], n = b.reduce((t, x) => t + (x.perguntas || []).length, 0), r = D.respostas.find(x => x.projetoId === p.id && x.servico === id);
       return `<details class="pc" style="display:block"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center"><b style="flex:1">${h(servNome(id))}</b><span style="color:var(--mu);font-size:12.5px">${n} perguntas em ${b.length} partes</span><span class="st ${r && r.final ? '' : 'or'}">${r && r.final ? 'enviado' : r ? 'em andamento' : 'não preenchido'}</span></summary>${b.map(x => `<p style="margin:12px 0 4px;font-weight:700">${h(x.secao || '')}</p><ol style="margin:0;padding-left:20px;color:var(--mu)">${(x.perguntas || []).map(q => `<li>${h(q.t)}</li>`).join('')}</ol>`).join('')}</details>`; }).join('')}
+    ${servs(p).filter(id => TALLY[id]).map(id => `<div class="pc" style="border:1px solid #7A3A1F;border-radius:12px;padding:12px;margin-top:12px"><b>Enviar só o briefing de ${h(servNome(id))}</b><span style="color:var(--mu);font-size:12.5px;flex:1 1 100%">O cliente abre o formulário no celular e responde. A resposta entra aqui sozinha, sem precisar liberar a etapa.</span><button class="btn zp" data-tz="${id}" data-para="cli">Enviar para o cliente</button><button class="btn gh" data-tz="${id}" data-para="out">Escolher o contato</button><button class="btn gh" data-tzc="${id}">Copiar link</button></div>`).join('')}
     <div class="row" style="margin-top:14px">${lib ? '' : '<button class="btn" id="brLib">Liberar e enviar para o cliente</button><button class="btn gh" id="brOut">Liberar e escolher o contato no WhatsApp</button>'}<button class="btn gh" id="brLink">Copiar link do cliente</button></div></div>`;
+  $$('[data-tz]', el).forEach(x => x.onclick = () => { const u = zapLink(p, null, msgTally(p, x.dataset.tz)); window.open(x.dataset.para === 'out' ? semNumero(u) : u, '_blank', 'noopener'); });
+  $$('[data-tzc]', el).forEach(x => x.onclick = () => { navigator.clipboard && navigator.clipboard.writeText(linkTally(p, x.dataset.tzc)); toast('Link do briefing copiado.'); });
   const b = $('#brLib', el); if (b) b.onclick = () => { TAB = 'briefing'; mudarEtapa(p, 'briefing'); };
   const bo = $('#brOut', el); if (bo) bo.onclick = () => { TAB = 'briefing'; window.open(semNumero(zapLink(p, 'briefing')), '_blank', 'noopener'); mudarEtapa(p, 'briefing', false); };
   $('#brLink', el).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(linkCli(p)); toast('Link copiado.'); };
