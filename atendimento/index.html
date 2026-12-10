@@ -342,13 +342,13 @@ async function mudarEtapa(p, etapa, abrirZap = true) {
 let TAB = 'resumo';
 function abrir(id, tab) {
   const p = prj(id); if (!p) return; TAB = tab || TAB || 'resumo';
-  if (servs(p).includes('registro') && servs(p).length < 2) TAB = ({ registro: 'marca', pagamentos: 'proposta', resumo: 'dados', briefing: 'dados' })[TAB] || TAB;
+  if (D.papel === 'advogada' && servs(p).includes('registro')) TAB = ({ registro: 'marca', pagamentos: 'proposta', resumo: 'dados', briefing: 'dados' })[TAB] || TAB;
   const c = cli(p.clienteId), et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), reg = servs(p).includes('registro'), adv = D.papel === 'advogada';
   const tabs = reg ? (adv ? [['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos']]
       : [['dados', 'Dados'], ['proposta', 'Orçamento'], ['os', 'Ordem de Serviço'], ['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos'], ['mais', 'Mais']])
     : adv ? [['arquivos', 'Arquivos']]
     : [['resumo', 'Resumo']].concat(p.proposta || et.includes('orcamento') || et.includes('proposta') ? [['proposta', 'Orçamento']] : [], [['pagamentos', 'Pagamentos']], et.includes('briefing') || D.respostas.some(x => x.projetoId === p.id) ? [['briefing', 'Briefing']] : [], [['dados', 'Dados'], ['arquivos', 'Arquivos'], ['mais', 'Mais']]);
-  const colunas = !adv && (!reg || servs(p).length > 1);
+  const colunas = !adv;
   if (colunas && et.includes('apresentacao') && p.etapa !== 'apresentacao') { p.etapas = et.filter(e => e !== 'apresentacao'); api('salvar', { id: p.id, etapas: p.etapas }).catch(() => {}); }
   if (colunas) TAB = colDe(p, TAB); else if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   const old = $('.mod'); if (old) old.remove();
@@ -501,7 +501,7 @@ const catsDe = k => (({ dados: ['dados'], orcamento: ['proposta'], proposta: ['p
 function colDe(p, t) {
   const et = trl(p), tem = k => et.includes(k);
   t = ({ proposta: tem('orcamento') ? 'orcamento' : tem('proposta') ? 'proposta' : 'mais', pagamentos: tem('pagamento') ? 'pagamento' : 'mais', arquivos: 'mais', marca: 'registro', procuracao: 'registro', resumo: etAt(p), apresentacao: 'producao' })[t] || t;
-  return t === 'dados' || t === 'mais' || (t === 'registro' && servs(p).includes('registro')) || tem(t) ? t : etAt(p);
+  return t === 'dados' || t === 'mais' || (t === 'registro' && servs(p).includes('registro') && servs(p).length > 1) || tem(t) ? t : etAt(p);
 }
 function textoFin(p) {
   const c = cli(p.clienteId), d = c.dados || {}, pr = p.proposta || {}, a = pr.aprovado || {};
@@ -513,7 +513,7 @@ function textoFin(p) {
 }
 function trilha(p, el) {
   const et = trl(p), i = et.indexOf(etAt(p)), fim = p.status === 'finalizado';
-  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), servs(p).includes('registro') ? [['registro', 'Registro de marca']] : [], [['mais', 'Gráfico']]);
+  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), servs(p).includes('registro') && servs(p).length > 1 ? [['registro', 'Registro de marca']] : [], [['mais', 'Gráfico']]);
   el.innerHTML = `<div class="trl">${cols.map(([k, t]) => { const ki = et.indexOf(k), st = k === 'dados' || k === 'mais' || k === 'registro' ? '' : ki < i || fim ? 'ok' : ki === i ? 'at' : 'af';
     return `<div class="tc ${st} ${TAB === k ? 'ab' : ''}"><button class="th" title="${h(t)}" data-col="${k}" aria-expanded="${TAB === k}"><i>${k === 'dados' ? '◆' : k === 'registro' ? '®' : k === 'mais' ? '▤' : st === 'ok' ? '✓' : ki + 1}</i><b>${h(t)}</b><small>${st === 'ok' ? 'feito' : st === 'at' ? 'agora' : st === 'af' ? 'a fazer' : '&nbsp;'}</small></button>${TAB === k ? '<div class="tb" id="colB"></div>' : ''}</div>`; }).join('')}</div>`;
   $$('[data-col]', el).forEach(b => b.onclick = () => { TAB = TAB === b.dataset.col ? '' : b.dataset.col; trilha(p, el); });
@@ -532,7 +532,12 @@ function corpoEtapa(p, k, el) {
   if (k === 'registro') { el.innerHTML = '<h3>Marca</h3><div id="rgM"></div><h3 style="margin-top:24px">Procuração</h3><div id="rgP"></div>'; tabMarca(p, $('#rgM', el)); tabProcuracao(p, $('#rgP', el)); return; }
   el.innerHTML = '<div id="ceC"></div><div class="rod2" id="ceR"></div>';
   const C = $('#ceC', el);
+  const rg = servs(p).includes('registro'), soRg = rg && servs(p).length < 2;
   if (k === 'dados') tabDados(p, C);
+  else if (soRg && (k === 'proposta' || k === 'pagamento')) tabOrcamento(p, C);
+  else if (rg && k === 'os') tabOS(p, C);
+  else if (k === 'procuracao') tabProcuracao(p, C);
+  else if (['viabilidade', 'gru1', 'protocolo', 'acompanhamento', 'gru2', 'certificado'].includes(k)) tabMarca(p, C);
   else if (k === 'orcamento' || (k === 'proposta' && !et.includes('orcamento'))) tabProposta(p, C);
   else if (k === 'proposta') C.innerHTML = `<div class="box"><h3>Proposta enviada ao cliente</h3>${Number(pr.total) ? kv([['Total', brl(pr.total)], ['Condições', pr.condicoes], ['Prazo', pr.prazo], ['Válida até', dt(pr.validade)], ['Aprovada em', dt(p.aprovadoEm)]]) : '<p style="color:var(--mu);margin:0">Monte os valores na coluna Orçamento.</p>'}</div>`;
   else if (k === 'pagamento') tabPagamentos(p, C);
@@ -621,7 +626,7 @@ async function arteEtapas(cv, p, foco) {
 }
 
 /* ---------- Colunas Produção, Entrega e Finalizado ---------- */
-const trl = p => (p.etapas || ATD.FLUXO).filter(e => e !== 'apresentacao');
+const trl = p => (p.etapas || ATD.etapasDe(servs(p))).filter(e => e !== 'apresentacao');
 const etAt = p => p.etapa === 'apresentacao' ? 'producao' : p.etapa;
 const extra = p => (p.proposta && typeof p.proposta === 'object') ? p.proposta : (p.proposta = {});
 const salvaExtra = p => api('salvar', { id: p.id, proposta: p.proposta }).catch(e => toast(e.message));
