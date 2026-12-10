@@ -114,6 +114,12 @@ canvas{max-width:100%;border-radius:12px}
 .tri label small{color:var(--mu);margin-left:auto;font-size:11px;text-align:right}
 .tri input{accent-color:var(--or);width:16px;height:16px;flex:none}
 .kc .etp{margin:8px 0 6px}
+.pc{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:10px 0;border-bottom:1px solid var(--ln)}.pc>b{flex:1 1 180px}
+.seg{display:inline-flex;border:1px solid #3A3A36;border-radius:10px;overflow:hidden}
+.seg button{background:none;border:0;border-left:1px solid #3A3A36;padding:8px 12px;font-size:12.5px;font-weight:700;color:var(--mu);cursor:pointer}.seg button:first-child{border-left:0}
+.seg button.on.prod{background:var(--tx);color:#111}.seg button.on.ajuste{background:var(--or);color:#fff}.seg button.on.ok{background:#1E8E4E;color:#fff}
+input.campo:not(:placeholder-shown),textarea.campo:not(:placeholder-shown){color:#fff;font-weight:700}
+.mais2{margin-top:16px}.mais2 summary{cursor:pointer;color:var(--mu);font-weight:700;padding:10px 0}
 .gav.larga{width:calc(100% - 60px);padding:36px 32px 80px}
 .trl{display:flex;gap:6px;align-items:flex-start;margin-top:20px}
 .tc{flex:1 1 0;min-width:0;background:var(--pn);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
@@ -323,7 +329,7 @@ function card(p) {
 }
 async function mudarEtapa(p, etapa, abrirZap = true) {
   if (!p || p.etapa === etapa) return;
-  if (!(p.etapas || ATD.FLUXO).includes(etapa)) return toast('"' + etNome(etapa) + '" não faz parte deste atendimento. Para incluir, abra o card e vá em Mais.');
+  if (!(p.etapas || ATD.FLUXO).includes(etapa)) return toast('"' + etNome(etapa) + '" não faz parte deste atendimento. Para incluir, abra o card e vá em Gráfico.');
   const r = await api('etapa', { id: p.id, etapa }); p.etapa = etapa; if (r && r.entregaAte) p.entregaAte = r.entregaAte;
   p.atualizado = new Date().toISOString();
   toast('Etapa: ' + etNome(etapa));
@@ -342,6 +348,7 @@ function abrir(id, tab) {
     : adv ? [['arquivos', 'Arquivos']]
     : [['resumo', 'Resumo']].concat(p.proposta || et.includes('orcamento') || et.includes('proposta') ? [['proposta', 'Orçamento']] : [], [['pagamentos', 'Pagamentos']], et.includes('briefing') || D.respostas.some(x => x.projetoId === p.id) ? [['briefing', 'Briefing']] : [], [['dados', 'Dados'], ['arquivos', 'Arquivos'], ['mais', 'Mais']]);
   const colunas = !reg && !adv;
+  if (colunas && et.includes('apresentacao') && p.etapa !== 'apresentacao') { p.etapas = et.filter(e => e !== 'apresentacao'); api('salvar', { id: p.id, etapas: p.etapas }).catch(() => {}); }
   if (colunas) TAB = colDe(p, TAB); else if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   const old = $('.mod'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'mod';
@@ -488,12 +495,12 @@ function tabArquivos(p, el) {
 const DEST = { dados: ['fin', 'cli'], orcamento: ['cli', 'fin'], proposta: ['cli', 'fin'], os: ['cli', 'fin'], pagamento: ['cli', 'fin'] };
 const DEST_NOME = { cli: 'o cliente', fin: 'o financeiro' };
 const ENVIO = {}, IMG = {};
-const colNome = (p, e) => e === 'proposta' && (p.etapas || ATD.FLUXO).includes('orcamento') ? 'Proposta' : etNome(e);
+const colNome = (p, e) => e === 'proposta' && (trl(p)).includes('orcamento') ? 'Proposta' : etNome(e);
 const catsDe = k => (({ dados: ['dados'], orcamento: ['proposta'], proposta: ['proposta'], os: ['os'], pagamento: ['etapa-pagamento', 'comprovante'], briefing: ['etapa-briefing', 'briefing'], entrega: ['entrega'] })[k] || []).concat('etapa-' + k).filter((x, i, a) => a.indexOf(x) === i);
 function colDe(p, t) {
-  const et = p.etapas || ATD.FLUXO, tem = k => et.includes(k);
-  t = ({ proposta: tem('orcamento') ? 'orcamento' : tem('proposta') ? 'proposta' : 'mais', pagamentos: tem('pagamento') ? 'pagamento' : 'mais', arquivos: 'mais', registro: 'mais', resumo: p.etapa })[t] || t;
-  return t === 'dados' || t === 'mais' || tem(t) ? t : p.etapa;
+  const et = trl(p), tem = k => et.includes(k);
+  t = ({ proposta: tem('orcamento') ? 'orcamento' : tem('proposta') ? 'proposta' : 'mais', pagamentos: tem('pagamento') ? 'pagamento' : 'mais', arquivos: 'mais', registro: 'mais', resumo: etAt(p), apresentacao: 'producao' })[t] || t;
+  return t === 'dados' || t === 'mais' || tem(t) ? t : etAt(p);
 }
 function textoFin(p) {
   const c = cli(p.clienteId), d = c.dados || {}, pr = p.proposta || {}, a = pr.aprovado || {};
@@ -504,20 +511,21 @@ function textoFin(p) {
   return L.filter((x, i, arr) => x || (arr[i - 1] && i < arr.length - 1)).join('\n').trim();
 }
 function trilha(p, el) {
-  const et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), fim = p.status === 'finalizado';
-  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), [['mais', 'Mais']]);
+  const et = trl(p), i = et.indexOf(etAt(p)), fim = p.status === 'finalizado';
+  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), [['mais', 'Gráfico']]);
   el.innerHTML = `<div class="trl">${cols.map(([k, t]) => { const ki = et.indexOf(k), st = k === 'dados' || k === 'mais' ? '' : ki < i || fim ? 'ok' : ki === i ? 'at' : 'af';
-    return `<div class="tc ${st} ${TAB === k ? 'ab' : ''}"><button class="th" title="${h(t)}" data-col="${k}" aria-expanded="${TAB === k}"><i>${k === 'dados' ? '◆' : k === 'mais' ? '⋯' : st === 'ok' ? '✓' : ki + 1}</i><b>${h(t)}</b><small>${st === 'ok' ? 'feito' : st === 'at' ? 'agora' : st === 'af' ? 'a fazer' : '&nbsp;'}</small></button>${TAB === k ? '<div class="tb" id="colB"></div>' : ''}</div>`; }).join('')}</div>`;
+    return `<div class="tc ${st} ${TAB === k ? 'ab' : ''}"><button class="th" title="${h(t)}" data-col="${k}" aria-expanded="${TAB === k}"><i>${k === 'dados' ? '◆' : k === 'mais' ? '▤' : st === 'ok' ? '✓' : ki + 1}</i><b>${h(t)}</b><small>${st === 'ok' ? 'feito' : st === 'at' ? 'agora' : st === 'af' ? 'a fazer' : '&nbsp;'}</small></button>${TAB === k ? '<div class="tb" id="colB"></div>' : ''}</div>`; }).join('')}</div>`;
   $$('[data-col]', el).forEach(b => b.onclick = () => { TAB = TAB === b.dataset.col ? '' : b.dataset.col; trilha(p, el); });
   const B = $('#colB', el); if (B) corpoEtapa(p, TAB, B);
 }
 function corpoEtapa(p, k, el) {
-  const et = p.etapas || ATD.FLUXO, pr = p.proposta || {};
+  const et = trl(p), pr = p.proposta || {};
   if (k === 'mais') {
-    el.innerHTML = '<div id="mA"></div><div id="mP" style="margin-top:20px"></div><div id="mO" style="margin-top:20px"></div><h3 style="margin-top:24px">Todos os arquivos</h3><div id="mB"></div><div id="mC" style="margin-top:20px"></div>';
+    el.innerHTML = '<div id="grf"></div><details class="mais2"' + (MAIS_AB ? ' open' : '') + '><summary>Histórico, todos os arquivos e etapas deste atendimento</summary><div id="mA"></div><div id="mP" style="margin-top:20px"></div><div id="mO" style="margin-top:20px"></div><h3 style="margin-top:24px">Todos os arquivos</h3><div id="mB"></div><div id="mC" style="margin-top:20px"></div></details>';
+    colGrafico(p, $('#grf', el)); $('.mais2', el).ontoggle = e => { MAIS_AB = e.target.open; };
     tabResumo(p, $('#mA', el)); tabArquivos(p, $('#mB', el)); tabMais(p, $('#mC', el));
     if (!et.includes('pagamento')) { $('#mP', el).innerHTML = '<h3>Pagamentos</h3><div id="mP2"></div>'; tabPagamentos(p, $('#mP2', el)); }
-    if (!et.includes('orcamento') && !et.includes('proposta') && p.proposta) { $('#mO', el).innerHTML = '<h3>Orçamento</h3><div id="mO2"></div>'; tabProposta(p, $('#mO2', el)); }
+    if (!et.includes('orcamento') && !et.includes('proposta') && p.proposta && Number(p.proposta.total)) { $('#mO', el).innerHTML = '<h3>Orçamento</h3><div id="mO2"></div>'; tabProposta(p, $('#mO2', el)); }
     return;
   }
   el.innerHTML = '<div id="ceC"></div><div class="rod2" id="ceR"></div>';
@@ -527,6 +535,9 @@ function corpoEtapa(p, k, el) {
   else if (k === 'proposta') C.innerHTML = `<div class="box"><h3>Proposta enviada ao cliente</h3>${Number(pr.total) ? kv([['Total', brl(pr.total)], ['Condições', pr.condicoes], ['Prazo', pr.prazo], ['Válida até', dt(pr.validade)], ['Aprovada em', dt(p.aprovadoEm)]]) : '<p style="color:var(--mu);margin:0">Monte os valores na coluna Orçamento.</p>'}</div>`;
   else if (k === 'pagamento') tabPagamentos(p, C);
   else if (k === 'briefing') tabBriefing(p, C);
+  else if (k === 'producao') colProducao(p, C);
+  else if (k === 'entrega') colEntrega(p, C);
+  else if (k === 'finalizado') colFinal(p, C);
   else C.innerHTML = `<div class="box"><h3>${h(etNome(k))}</h3><p style="color:var(--mu);margin:0">O cliente vê: “${h((ATD.ETAPAS[k] || {}).cliente || '')}”${k === 'entrega' && p.entregaAte ? '<br>Arquivos disponíveis até <b style="color:var(--tx)">' + dt(p.entregaAte) + '</b>.' : ''}</p></div>`;
   rodapeEtapa(p, k, $('#ceR', el));
 }
@@ -536,7 +547,7 @@ async function enviarArqs(p, cat, fs) {
     D.arquivos.push(await api('arquivo', { id: p.id, categoria: cat, nome: f.name || 'arquivo', tipo: f.type, base64: b64 })); }
 }
 function rodapeEtapa(p, k, el) {
-  const et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), ki = et.indexOf(k), c = cli(p.clienteId), cats = catsDe(k), ds = DEST[k] || ['cli'], dx = ENVIO[k] || ds[0];
+  const et = trl(p), i = et.indexOf(etAt(p)), ki = et.indexOf(k), c = cli(p.clienteId), cats = catsDe(k), ds = DEST[k] || ['cli'], dx = ENVIO[k] || ds[0];
   const arq = D.arquivos.filter(a => a.projetoId === p.id && cats.includes(a.categoria)), feita = ki >= 0 && (ki < i || p.status === 'finalizado');
   el.innerHTML = `<div class="anx" tabindex="0" id="anx"><b style="color:var(--tx)">Arquivos desta etapa</b> · clique, arraste ou cole (Ctrl+V) para anexar<input type="file" multiple hidden>
       ${arq.length ? '<div style="margin-top:8px">' + arq.map(a => `<a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a>`).join('') + '</div>' : ''}</div>
@@ -550,6 +561,8 @@ function rodapeEtapa(p, k, el) {
   z.onpaste = e => { const fs = [...((e.clipboardData || {}).files || [])]; if (fs.length) { e.preventDefault(); sobe(fs); } };
   z.ondragover = e => { e.preventDefault(); z.classList.add('on'); }; z.ondragleave = () => z.classList.remove('on'); z.ondrop = e => { e.preventDefault(); z.classList.remove('on'); sobe([...e.dataTransfer.files]); };
   const linkEnvio = () => { if (dx === 'fin') { let n = mem.get('atd-fin-zap') || ''; if (n && n.length <= 11) n = '55' + n; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(textoFin(p)); }
+    if (k === 'finalizado') return zapLink(p, null, ($('#fnT') || {}).value || textoFinal(p));
+    if (k === 'entrega') return zapLink(p, null, textoEntrega(p));
     return k === 'dados' ? zapLink(p, null, 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Confira os seus dados e acompanhe tudo pelo seu link: ' + linkCli(p)) : zapLink(p, k); };
   $('#eEnv', el).onclick = () => window.open(linkEnvio(), '_blank', 'noopener');
   const st = $('#eSet', el); if (st) st.onclick = () => { const mn = $('#eMenu', el); mn.style.display = mn.style.display ? '' : 'none'; };
@@ -573,7 +586,7 @@ function rodapeEtapa(p, k, el) {
   if (bi && IMG[p.id + k]) mostra();
 }
 async function arteEtapas(cv, p, foco) {
-  const et = p.etapas || ATD.FLUXO, i = p.status === 'finalizado' ? et.length : et.indexOf(p.etapa), c = cli(p.clienteId), M = 110, L = 104, top = 470, alt = top + et.length * L + 250;
+  const et = trl(p), i = p.status === 'finalizado' ? et.length : et.indexOf(etAt(p)), c = cli(p.clienteId), M = 110, L = 104, top = 470, pcs = et[i] === 'producao' ? pecasDe(p) : [], alt = top + et.length * L + 250 + (pcs.length ? pcs.length * 76 + 110 : 0);
   cv.width = 1080; cv.height = alt;
   try { await document.fonts.load('900 60px Clan'); await document.fonts.load('900 60px Manrope'); } catch (e) {}
   const x = cv.getContext('2d'), F = (w, s) => `${w} ${s}px Clan, Manrope, sans-serif`, corta = (t, w) => { t = String(t || ''); while (t.length > 3 && x.measureText(t).width > w) t = t.slice(0, -2).trimEnd() + '…'; return t; };
@@ -593,6 +606,131 @@ async function arteEtapas(cv, p, foco) {
     x.textAlign = 'center'; x.fillStyle = agora || feito ? '#fff' : '#6B6B66'; x.font = F(700, 24); x.fillText(feito ? '✓' : String(k + 1), cx, cy + 9); x.textAlign = 'left';
     x.fillStyle = agora || feito ? '#111' : '#6B6B66'; x.font = F(agora ? 900 : 400, 38); x.fillText(colNome(p, e), cx + 60, cy + (agora ? 2 : 13));
     if (agora) { x.fillStyle = '#5E5E5A'; x.font = F(400, 26); x.fillText('agora', cx + 60, cy + 38); } });
+  if (pcs.length) { let y = top + et.length * L + 40; x.fillStyle = '#5E5E5A'; x.font = F(700, 24); x.fillText('PEÇAS EM PRODUÇÃO', M, y); y += 26;
+    pcs.forEach(pc => { x.fillStyle = '#fff'; x.beginPath(); x.roundRect(M - 30, y, 1080 - (M - 30) * 2, 64, 20); x.fill();
+      const st = { prod: ['Em produção', '#6B6B66'], ajuste: ['Ajustar', '#E2551F'], ok: ['✓ Aprovado', '#1E8E4E'] }[pc.st] || ['', '#6B6B66'];
+      x.font = F(700, 26); x.fillStyle = st[1]; x.textAlign = 'right'; x.fillText(st[0], 1080 - M, y + 41); x.textAlign = 'left';
+      x.fillStyle = '#111'; x.font = F(700, 28); x.fillText(corta(pc.n, 560), M, y + 42); y += 76; }); }
+  const by = alt - 90; x.fillStyle = '#111';
+  const tri = pts => { x.beginPath(); x.moveTo(M + pts[0] * 1.6, by - 38 + pts[1] * 1.6); x.lineTo(M + pts[2] * 1.6, by - 38 + pts[3] * 1.6); x.lineTo(M + pts[4] * 1.6, by - 38 + pts[5] * 1.6); x.fill(); };
+  tri([0, 0, 8, 0, 5.5, 15]); tri([22, 0, 30, 0, 24.5, 15]); tri([15, 8, 19, 24, 11, 24]);
+  x.fillRect(M + 66, by - 38, 2, 38);
+  x.font = F(700, 28); x.fillText('Wilson Amorim', M + 86, by - 14); x.font = F(400, 22); x.fillStyle = '#5E5E5A'; x.fillText('Comunicação Estratégica', M + 86, by + 14);
+}
+
+/* ---------- Colunas Produção, Entrega e Finalizado ---------- */
+const trl = p => (p.etapas || ATD.FLUXO).filter(e => e !== 'apresentacao');
+const etAt = p => p.etapa === 'apresentacao' ? 'producao' : p.etapa;
+const extra = p => (p.proposta && typeof p.proposta === 'object') ? p.proposta : (p.proposta = {});
+const salvaExtra = p => api('salvar', { id: p.id, proposta: p.proposta }).catch(e => toast(e.message));
+const ST_PECA = [['prod', 'Em produção'], ['ajuste', 'Ajustar'], ['ok', 'Aprovado']];
+const pecasDe = p => { const x = p.proposta || {}; if (x.producao) return x.producao; const o = (p.orcamento || {}).pecas || []; return servs(p).map(servNome).concat(o).filter((n, k, arr) => arr.indexOf(n) === k).map(n => ({ n: String(n), st: 'prod' })); };
+const ateEntrega = p => { if (p.entregaAte) return dt(p.entregaAte); const d = new Date(); d.setMonth(d.getMonth() + 6); return d.toLocaleDateString('pt-BR'); };
+function colProducao(p, el) {
+  const L = pecasDe(p), n = s => L.filter(x => x.st === s).length;
+  const grava = () => { extra(p).producao = L; salvaExtra(p); colProducao(p, el); const cv = $('#eCv'); if (cv) arteEtapas(cv, p, 'producao'); };
+  el.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">Peças em desenvolvimento</h3><span style="color:var(--mu);font-size:12.5px">${n('ok')} de ${L.length} aprovadas${n('ajuste') ? ' · ' + n('ajuste') + ' em ajuste' : ''}</span></div>
+    ${L.map((x, k) => `<div class="pc"><b>${h(x.n)}</b><span class="seg">${ST_PECA.map(([s, t]) => `<button data-pk="${k}" data-st="${s}" class="${x.st === s ? 'on ' + s : ''}">${t}</button>`).join('')}</span><button class="btn gh pq" data-del="${k}" aria-label="Remover ${h(x.n)}">×</button></div>`).join('') || '<p style="color:var(--mu)">Nenhuma peça ainda. Adicione abaixo.</p>'}
+    <div class="row" style="margin-top:14px"><input class="campo" id="pcN" placeholder="Nova peça. Ex.: Cartão de visita" style="flex:1;min-width:180px"><button class="btn gh" id="pcAdd">Adicionar peça</button></div>
+    <p style="color:var(--mu);font-size:12px;margin:10px 0 0">A imagem da etapa sai com a situação de cada peça. Gere de novo sempre que mudar algo.</p></div>`;
+  $$('[data-pk]', el).forEach(b => b.onclick = () => { L[b.dataset.pk].st = b.dataset.st; grava(); });
+  $$('[data-del]', el).forEach(b => b.onclick = () => { L.splice(b.dataset.del, 1); grava(); });
+  const add = () => { const v = $('#pcN', el).value.trim(); if (!v) return toast('Escreva o nome da peça.'); L.push({ n: v, st: 'prod' }); grava(); };
+  $('#pcAdd', el).onclick = add; $('#pcN', el).onkeydown = e => { if (e.key === 'Enter') add(); };
+}
+function entDe(p) {
+  const x = p.proposta || {}; if (x.entrega) return x.entrega;
+  const s = servs(p).map(servNome).join(' ').toLowerCase(), L = [];
+  if (/site|web|landing/.test(s)) L.push('Link do site no ar', 'Dados e acessos (login e senha)');
+  if (/marca|identidade|brand|logo/.test(s)) L.push('Kit da marca (logo em todos os formatos)', 'Apresentação da marca (PDF)');
+  L.push('Arquivos finalizados');
+  return L.map(t => ({ t, ok: false, v: '' }));
+}
+const arqEntrega = p => D.arquivos.filter(a => a.projetoId === p.id && catsDe('entrega').includes(a.categoria));
+function textoEntrega(p) {
+  const c = cli(p.clienteId), L = entDe(p).filter(x => x.ok), A = arqEntrega(p);
+  return ['Olá, ' + String(c.nome || '').split(' ')[0] + '! Seu projeto está entregue. Aqui está tudo o que é seu:', '']
+    .concat(L.map(x => '• ' + x.t + (x.v ? ': ' + x.v : '')), A.length ? ['', 'Arquivos:'].concat(A.map(a => '• ' + a.nome + ': ' + a.url)) : [],
+      ['', 'Você também encontra tudo no seu link: ' + linkCli(p), '', 'Importante: os arquivos ficam guardados com a gente até ' + ateEntrega(p) + ' (6 meses). Baixe e guarde uma cópia em um lugar seguro.']).join('\n');
+}
+const mailPara = (p, assunto, corpo) => { const c = cli(p.clienteId); if (!c.email) return toast('Este cliente está sem e-mail. Preencha na coluna Dados.'); window.open('mailto:' + encodeURIComponent(c.email) + '?subject=' + encodeURIComponent(assunto) + '&body=' + encodeURIComponent(corpo), '_blank'); };
+function colEntrega(p, el) {
+  const L = entDe(p), A = arqEntrega(p), falta = L.filter(x => !x.ok).length;
+  const grava = redesenha => { extra(p).entrega = L; salvaExtra(p); if (redesenha) colEntrega(p, el); };
+  el.innerHTML = `<div class="box"><div class="row" style="justify-content:space-between;align-items:center"><h3 style="margin:0">O que já foi entregue</h3><span style="color:${falta ? 'var(--mu)' : 'var(--gr)'};font-size:12.5px">${L.length - falta} de ${L.length} entregues</span></div>
+    <p style="color:var(--mu);margin:6px 0 10px">Marque o que já foi para o cliente e cole o link ou a observação ao lado. Só o que estiver marcado entra na mensagem.</p>
+    ${L.map((x, k) => `<div class="pc"><label style="display:flex;gap:10px;align-items:center;flex:1 1 220px;cursor:pointer"><input type="checkbox" data-ek="${k}" ${x.ok ? 'checked' : ''}><b>${h(x.t)}</b></label><input class="campo" data-ev="${k}" value="${h(x.v || '')}" placeholder="Link ou observação" style="flex:2 1 240px"><button class="btn gh pq" data-ed="${k}" aria-label="Remover ${h(x.t)}">×</button></div>`).join('')}
+    <div class="row" style="margin-top:14px"><input class="campo" id="enN" placeholder="Outro item. Ex.: Manual de uso do site" style="flex:1;min-width:180px"><button class="btn gh" id="enAdd">Adicionar item</button></div></div>
+    <div class="box" style="margin-top:12px"><h3>Mensagem de entrega</h3><p style="color:var(--mu);margin:0 0 10px">${A.length ? A.length + ' arquivo(s) anexado(s) abaixo entram na mensagem como link para baixar.' : 'Anexe os arquivos finalizados logo abaixo: eles entram na mensagem como link para baixar e aparecem no link do cliente.'} Disponíveis até <b style="color:var(--tx)">${ateEntrega(p)}</b>.</p>
+    <div class="row"><button class="btn" id="enMail">Enviar por e-mail</button><button class="btn gh" id="enCop">Copiar mensagem</button></div></div>`;
+  $$('[data-ek]', el).forEach(b => b.onchange = () => { L[b.dataset.ek].ok = b.checked; grava(true); });
+  $$('[data-ev]', el).forEach(b => b.onchange = () => { const x = L[b.dataset.ev]; x.v = b.value.trim(); if (x.v && !x.ok) { x.ok = true; grava(true); } else grava(); });
+  $$('[data-ed]', el).forEach(b => b.onclick = () => { L.splice(b.dataset.ed, 1); grava(true); });
+  const add = () => { const v = $('#enN', el).value.trim(); if (!v) return toast('Escreva o nome do item.'); L.push({ t: v, ok: false, v: '' }); grava(true); };
+  $('#enAdd', el).onclick = add; $('#enN', el).onkeydown = e => { if (e.key === 'Enter') add(); };
+  $('#enMail', el).onclick = () => mailPara(p, 'Entrega do seu projeto', textoEntrega(p));
+  $('#enCop', el).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(textoEntrega(p)); toast('Mensagem copiada.'); };
+}
+const TXT_FINAL = [
+  (n, ate, link) => `${n}, projeto finalizado!\n\nObrigado pela confiança. Foi um prazer construir isso com você, e espero que o resultado trabalhe a favor do seu negócio todos os dias.\n\nAVISO IMPORTANTE: os seus arquivos ficam guardados com a gente por 6 meses, até ${ate}. Depois dessa data eles saem do ar. Baixe tudo agora e guarde uma cópia em um lugar seguro:\n${link}\n\nPrecisando de algo novo, é só chamar.`,
+  (n, ate, link) => `${n}, chegamos ao fim do projeto.\n\nQuero agradecer por ter confiado o seu nome ao meu trabalho. Cada etapa foi pensada para que a sua comunicação fique clara e forte daqui para frente.\n\nUm aviso importante: os arquivos finais ficam disponíveis no seu link por 6 meses, até ${ate}. Depois disso não consigo garantir a guarda. Baixe e salve hoje mesmo:\n${link}\n\nSigo à disposição para o que vier.`,
+  (n, ate, link) => `${n}, está entregue e finalizado.\n\nMuito obrigado pela parceria e pela confiança em cada decisão. Se o resultado te ajudou, vou gostar muito de receber um depoimento seu.\n\nNão deixe para depois: os seus arquivos ficam com a gente por 6 meses, até ${ate}. Baixe tudo e guarde uma cópia:\n${link}\n\nConte comigo nos próximos passos.`];
+const textoFinal = (p, k) => { const x = p.proposta || {}; return k == null && x.msgFinal ? x.msgFinal : TXT_FINAL[(k || 0) % TXT_FINAL.length](String(cli(p.clienteId).nome || '').split(' ')[0] || 'Olá', ateEntrega(p), linkCli(p)); };
+function colFinal(p, el) {
+  let k = (p.proposta || {}).msgK || 0;
+  el.innerHTML = `<div class="box"><h3>Mensagem de encerramento</h3><p style="color:var(--mu);margin:0 0 10px">Agradecimento, confiança e o aviso de que os arquivos ficam guardados por 6 meses (até <b style="color:var(--tx)">${ateEntrega(p)}</b>). Edite à vontade antes de enviar.</p>
+    <textarea class="campo" id="fnT" style="min-height:250px">${h(textoFinal(p))}</textarea>
+    <div class="row" style="margin-top:10px"><button class="btn gh" id="fnOutro">Gerar outro texto</button><button class="btn gh" id="fnCop">Copiar</button><button class="btn gh" id="fnMail">Enviar por e-mail</button></div>
+    <p style="color:var(--mu);font-size:12px;margin:10px 0 0">O botão verde abaixo envia este texto no WhatsApp do cliente.</p></div>`;
+  const T = $('#fnT', el), guarda = () => { extra(p).msgFinal = T.value; extra(p).msgK = k; salvaExtra(p); };
+  T.onchange = guarda;
+  $('#fnOutro', el).onclick = () => { k++; T.value = textoFinal(p, k); guarda(); };
+  $('#fnCop', el).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(T.value); toast('Texto copiado.'); };
+  $('#fnMail', el).onclick = () => mailPara(p, 'Projeto finalizado: baixe os seus arquivos', T.value);
+}
+
+/* ---------- Coluna Gráfico: panorama do projeto para enviar ao cliente ---------- */
+let MAIS_AB = false;
+function colGrafico(p, el) {
+  const c = cli(p.clienteId), nome = 'Panorama - ' + (c.empresa || c.nome || 'cliente') + '.png';
+  el.innerHTML = `<div class="box"><h3>Panorama do projeto</h3><p style="color:var(--mu);margin:0 0 12px">Um infográfico com o que já foi concluído, o que está em andamento, as peças e o que foi entregue. Ele se atualiza sozinho com o que você marca nas colunas.</p>
+    <canvas id="gCv" style="width:min(420px,100%);display:block;border-radius:12px"></canvas>
+    <div class="row" style="margin-top:12px"><button class="btn gh" id="gSalvar">Salvar</button><button class="btn zp" id="gEnv">Salvar e enviar para o cliente</button></div></div>`;
+  const cv = $('#gCv', el), blob = () => new Promise(r => cv.toBlob(r, 'image/png')); arteResumo(cv, p);
+  const guarda = async () => { const b = await blob(); await enviarArqs(p, 'panorama', [new File([b], nome, { type: 'image/png' })]); };
+  $('#gSalvar', el).onclick = async e => { e.target.disabled = true; const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = nome; a.click();
+    try { await guarda(); toast('Panorama salvo nos arquivos.'); } catch (er) { toast(er.message); } e.target.disabled = false; };
+  $('#gEnv', el).onclick = async e => { e.target.disabled = true; let copiou = false;
+    try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob() })]); copiou = true; } catch (er) {}
+    window.open(zapLink(p, null, 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Segue o panorama do seu projeto, com tudo o que já foi feito. Você acompanha pelo seu link: ' + linkCli(p)), '_blank', 'noopener');
+    toast(copiou ? 'Imagem copiada: cole na conversa do WhatsApp (Ctrl+V).' : 'Não consegui copiar a imagem. Use Salvar e anexe no WhatsApp.');
+    try { await guarda(); } catch (er) { toast(er.message); } e.target.disabled = false; };
+}
+async function arteResumo(cv, p) {
+  const et = trl(p).filter(e => e !== 'finalizado'), tudo = trl(p), fim = p.status === 'finalizado', ix = tudo.indexOf(etAt(p)), i = fim || etAt(p) === 'finalizado' ? et.length : Math.max(0, ix);
+  const c = cli(p.clienteId), M = 110, X0 = M - 30, LW = 1080 - X0 * 2, pcs = pecasDe(p), ent = entDe(p).filter(x => x.ok), pct = et.length ? Math.round(i / et.length * 100) : 0;
+  const sec = n => n ? n * 70 + 90 : 0, alt = 800 + sec(et.length) + sec(pcs.length) + sec(ent.length) + 190;
+  cv.width = 1080; cv.height = alt;
+  try { await document.fonts.load('900 60px Clan'); await document.fonts.load('900 60px Manrope'); } catch (e) {}
+  const x = cv.getContext('2d'), F = (w, s) => `${w} ${s}px Clan, Manrope, sans-serif`, corta = (t, w) => { t = String(t || ''); while (t.length > 3 && x.measureText(t).width > w) t = t.slice(0, -2).trimEnd() + '…'; return t; };
+  const caixa = (a, b, w, hh, r, cor) => { x.fillStyle = cor; x.beginPath(); x.roundRect(a, b, w, hh, r); x.fill(); };
+  x.fillStyle = '#F3F2EE'; x.fillRect(0, 0, 1080, alt);
+  x.fillStyle = '#E2551F'; x.fillRect(M, M, 60, 6);
+  x.fillStyle = '#5E5E5A'; x.font = F(700, 26); x.fillText('PANORAMA DO PROJETO', M, M + 60);
+  x.fillStyle = '#111'; x.font = F(900, 68); x.fillText(corta(c.empresa || c.nome, 1080 - M * 2), M, M + 160);
+  x.fillStyle = '#5E5E5A'; x.font = F(400, 32); x.fillText(corta(p.titulo || servs(p).map(servNome).join(' + '), 1080 - M * 2), M, M + 215);
+  x.fillStyle = '#111'; x.font = F(900, 130); x.fillText(pct + '%', M, 500); const pw = x.measureText(pct + '%').width;
+  x.fillStyle = '#5E5E5A'; x.font = F(400, 32); x.fillText(fim || pct === 100 ? 'projeto concluído' : 'do caminho concluído', M + pw + 24, 500);
+  caixa(M, 540, 1080 - M * 2, 18, 9, '#DAD9D3'); if (pct) caixa(M, 540, Math.max(18, (1080 - M * 2) * pct / 100), 18, 9, '#E2551F');
+  const tw = (LW - 40) / 3, tiles = [[i + ' de ' + et.length, 'etapas concluídas'], [pcs.filter(q => q.st === 'ok').length + ' de ' + pcs.length, 'peças aprovadas'], [String(ent.length), ent.length === 1 ? 'item entregue' : 'itens entregues']];
+  tiles.forEach((t, k) => { const a = X0 + k * (tw + 20); caixa(a, 600, tw, 140, 28, '#fff'); x.fillStyle = '#111'; x.font = F(900, 46); x.fillText(t[0], a + 28, 668); x.fillStyle = '#5E5E5A'; x.font = F(400, 24); x.fillText(t[1], a + 28, 708); });
+  let y = 800;
+  const secao = (tit, rows) => { if (!rows.length) return; x.fillStyle = '#5E5E5A'; x.font = F(700, 24); x.fillText(tit, M, y + 20); y += 44;
+    rows.forEach(r => { caixa(X0, y, LW, 60, 20, '#fff'); x.font = F(700, 24); x.fillStyle = r[2]; x.textAlign = 'right'; x.fillText(r[1], 1080 - M, y + 39); const rw = x.measureText(r[1]).width; x.textAlign = 'left';
+      x.fillStyle = '#111'; x.font = F(700, 28); x.fillText(corta(r[0], LW - rw - 110), M, y + 40); y += 70; }); y += 46; };
+  secao('ETAPAS', et.map((e, k) => [colNome(p, e), k < i ? '✓ Concluída' : k === i ? 'Em andamento' : 'A fazer', k < i ? '#1E8E4E' : k === i ? '#E2551F' : '#8A8A84']));
+  secao('PEÇAS', pcs.map(q => [q.n, { prod: 'Em produção', ajuste: 'Em ajuste', ok: '✓ Aprovada' }[q.st] || '', { prod: '#6B6B66', ajuste: '#E2551F', ok: '#1E8E4E' }[q.st] || '#6B6B66']));
+  secao('JÁ ENTREGUE', ent.map(q => [q.t, '✓ Entregue', '#1E8E4E']));
   const by = alt - 90; x.fillStyle = '#111';
   const tri = pts => { x.beginPath(); x.moveTo(M + pts[0] * 1.6, by - 38 + pts[1] * 1.6); x.lineTo(M + pts[2] * 1.6, by - 38 + pts[3] * 1.6); x.lineTo(M + pts[4] * 1.6, by - 38 + pts[5] * 1.6); x.fill(); };
   tri([0, 0, 8, 0, 5.5, 15]); tri([22, 0, 30, 0, 24.5, 15]); tri([15, 8, 19, 24, 11, 24]);
@@ -682,9 +820,9 @@ function htmlDossie(p) {
 /* ---------- Trilha: cada atendimento tem só as etapas escolhidas ---------- */
 const NOTA_ETAPA = { orcamento: 'o pedido chega e você monta a proposta', proposta: 'o cliente aprova pelo link', os: 'o cliente confirma os dados', pagamento: 'PIX com comprovante', briefing: 'um por serviço escolhido',
   producao: 'você produz', apresentacao: 'você apresenta e ajusta', entrega: 'arquivos no ar por 6 meses' };
-const MODELOS_TRILHA = [['completo', 'Completo', null], ['negociado', 'Já negociado por fora', ['os', 'briefing', 'producao', 'apresentacao', 'entrega']],
-  ['briefing', 'Direto ao briefing', ['briefing', 'producao', 'apresentacao', 'entrega']], ['entrega', 'Só produção e entrega', ['producao', 'entrega']]];
-const baseTrilha = ids => { const b = ATD.etapasDe(ids); return b === ATD.FLUXO ? b.slice(0, -1) : b; };
+const MODELOS_TRILHA = [['completo', 'Completo', null], ['negociado', 'Já negociado por fora', ['os', 'briefing', 'producao', 'entrega']],
+  ['briefing', 'Direto ao briefing', ['briefing', 'producao', 'entrega']], ['entrega', 'Só produção e entrega', ['producao', 'entrega']]];
+const baseTrilha = ids => { const b = ATD.etapasDe(ids); return b === ATD.FLUXO ? b.slice(0, -1).filter(e => e !== 'apresentacao') : b; };
 const listaTrilha = (base, sel, trava) => `<div class="tri">${base.map(e => `<label><input type="checkbox" value="${e}" ${sel.includes(e) ? 'checked' : ''} ${e === trava ? 'disabled' : ''}>${h(etNome(e))}<small>${e === trava ? 'etapa atual' : h(NOTA_ETAPA[e] || '')}</small></label>`).join('')}</div>`;
 const lerTrilha = (el, ids) => { const t = $$('.tri input', el).filter(x => x.checked).map(x => x.value); return ATD.etapasDe(ids) !== ATD.FLUXO || !t.length ? t : t.concat('finalizado'); };
 function tabMais(p, el) {
