@@ -342,13 +342,13 @@ async function mudarEtapa(p, etapa, abrirZap = true) {
 let TAB = 'resumo';
 function abrir(id, tab) {
   const p = prj(id); if (!p) return; TAB = tab || TAB || 'resumo';
-  if (servs(p).includes('registro')) TAB = ({ registro: 'marca', pagamentos: 'proposta', resumo: 'dados', briefing: 'dados' })[TAB] || TAB;
+  if (servs(p).includes('registro') && servs(p).length < 2) TAB = ({ registro: 'marca', pagamentos: 'proposta', resumo: 'dados', briefing: 'dados' })[TAB] || TAB;
   const c = cli(p.clienteId), et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), reg = servs(p).includes('registro'), adv = D.papel === 'advogada';
   const tabs = reg ? (adv ? [['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos']]
       : [['dados', 'Dados'], ['proposta', 'Orçamento'], ['os', 'Ordem de Serviço'], ['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos'], ['mais', 'Mais']])
     : adv ? [['arquivos', 'Arquivos']]
     : [['resumo', 'Resumo']].concat(p.proposta || et.includes('orcamento') || et.includes('proposta') ? [['proposta', 'Orçamento']] : [], [['pagamentos', 'Pagamentos']], et.includes('briefing') || D.respostas.some(x => x.projetoId === p.id) ? [['briefing', 'Briefing']] : [], [['dados', 'Dados'], ['arquivos', 'Arquivos'], ['mais', 'Mais']]);
-  const colunas = !reg && !adv;
+  const colunas = !adv && (!reg || servs(p).length > 1);
   if (colunas && et.includes('apresentacao') && p.etapa !== 'apresentacao') { p.etapas = et.filter(e => e !== 'apresentacao'); api('salvar', { id: p.id, etapas: p.etapas }).catch(() => {}); }
   if (colunas) TAB = colDe(p, TAB); else if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   const old = $('.mod'); if (old) old.remove();
@@ -500,8 +500,8 @@ const colNome = (p, e) => e === 'proposta' && (trl(p)).includes('orcamento') ? '
 const catsDe = k => (({ dados: ['dados'], orcamento: ['proposta'], proposta: ['proposta'], os: ['os'], pagamento: ['etapa-pagamento', 'comprovante'], briefing: ['etapa-briefing', 'briefing'], entrega: ['entrega'] })[k] || []).concat('etapa-' + k).filter((x, i, a) => a.indexOf(x) === i);
 function colDe(p, t) {
   const et = trl(p), tem = k => et.includes(k);
-  t = ({ proposta: tem('orcamento') ? 'orcamento' : tem('proposta') ? 'proposta' : 'mais', pagamentos: tem('pagamento') ? 'pagamento' : 'mais', arquivos: 'mais', registro: 'mais', resumo: etAt(p), apresentacao: 'producao' })[t] || t;
-  return t === 'dados' || t === 'mais' || tem(t) ? t : etAt(p);
+  t = ({ proposta: tem('orcamento') ? 'orcamento' : tem('proposta') ? 'proposta' : 'mais', pagamentos: tem('pagamento') ? 'pagamento' : 'mais', arquivos: 'mais', marca: 'registro', procuracao: 'registro', resumo: etAt(p), apresentacao: 'producao' })[t] || t;
+  return t === 'dados' || t === 'mais' || (t === 'registro' && servs(p).includes('registro')) || tem(t) ? t : etAt(p);
 }
 function textoFin(p) {
   const c = cli(p.clienteId), d = c.dados || {}, pr = p.proposta || {}, a = pr.aprovado || {};
@@ -513,9 +513,9 @@ function textoFin(p) {
 }
 function trilha(p, el) {
   const et = trl(p), i = et.indexOf(etAt(p)), fim = p.status === 'finalizado';
-  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), [['mais', 'Gráfico']]);
-  el.innerHTML = `<div class="trl">${cols.map(([k, t]) => { const ki = et.indexOf(k), st = k === 'dados' || k === 'mais' ? '' : ki < i || fim ? 'ok' : ki === i ? 'at' : 'af';
-    return `<div class="tc ${st} ${TAB === k ? 'ab' : ''}"><button class="th" title="${h(t)}" data-col="${k}" aria-expanded="${TAB === k}"><i>${k === 'dados' ? '◆' : k === 'mais' ? '▤' : st === 'ok' ? '✓' : ki + 1}</i><b>${h(t)}</b><small>${st === 'ok' ? 'feito' : st === 'at' ? 'agora' : st === 'af' ? 'a fazer' : '&nbsp;'}</small></button>${TAB === k ? '<div class="tb" id="colB"></div>' : ''}</div>`; }).join('')}</div>`;
+  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), servs(p).includes('registro') ? [['registro', 'Registro de marca']] : [], [['mais', 'Gráfico']]);
+  el.innerHTML = `<div class="trl">${cols.map(([k, t]) => { const ki = et.indexOf(k), st = k === 'dados' || k === 'mais' || k === 'registro' ? '' : ki < i || fim ? 'ok' : ki === i ? 'at' : 'af';
+    return `<div class="tc ${st} ${TAB === k ? 'ab' : ''}"><button class="th" title="${h(t)}" data-col="${k}" aria-expanded="${TAB === k}"><i>${k === 'dados' ? '◆' : k === 'registro' ? '®' : k === 'mais' ? '▤' : st === 'ok' ? '✓' : ki + 1}</i><b>${h(t)}</b><small>${st === 'ok' ? 'feito' : st === 'at' ? 'agora' : st === 'af' ? 'a fazer' : '&nbsp;'}</small></button>${TAB === k ? '<div class="tb" id="colB"></div>' : ''}</div>`; }).join('')}</div>`;
   $$('[data-col]', el).forEach(b => b.onclick = () => { TAB = TAB === b.dataset.col ? '' : b.dataset.col; trilha(p, el); });
   const B = $('#colB', el); if (B) corpoEtapa(p, TAB, B);
 }
@@ -529,6 +529,7 @@ function corpoEtapa(p, k, el) {
     if (!et.includes('orcamento') && !et.includes('proposta') && p.proposta && Number(p.proposta.total)) { $('#mO', el).innerHTML = '<h3>Orçamento</h3><div id="mO2"></div>'; tabProposta(p, $('#mO2', el)); }
     return;
   }
+  if (k === 'registro') { el.innerHTML = '<h3>Marca</h3><div id="rgM"></div><h3 style="margin-top:24px">Procuração</h3><div id="rgP"></div>'; tabMarca(p, $('#rgM', el)); tabProcuracao(p, $('#rgP', el)); return; }
   el.innerHTML = '<div id="ceC"></div><div class="rod2" id="ceR"></div>';
   const C = $('#ceC', el);
   if (k === 'dados') tabDados(p, C);
