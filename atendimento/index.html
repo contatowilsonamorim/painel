@@ -181,7 +181,7 @@ const cli = id => D.clientes.find(c => c.id === id) || {};
 const prj = id => D.projetos.find(p => p.id === id);
 const servNome = id => (ATD.servico(id) || { nome: id }).nome;
 const servs = p => String(p.servicos || '').split(',').filter(Boolean);
-const etNome = e => (ATD.ETAPAS[e] || { nome: e }).nome;
+const etNome = e => e === 'proposta' ? 'Proposta' : (ATD.ETAPAS[e] || { nome: e }).nome;
 const linkCli = p => (window.ATD_CLIENTE || ((D.config.site || ATD.SITE) + '/atendimento/cliente/?c=')) + p.token;
 const resumo = e => e.tipo === 'orcamento' ? String(e.resumo).replace(/^[^·]+/, m => m.split(',').map(x => servNome(x.trim())).join(' + ') + ' ') : e.resumo;
 const espera = q => { const m = Math.round((Date.now() - new Date(q).getTime()) / 60000); return m < 60 ? m + ' min' : m < 2880 ? Math.round(m / 60) + ' h' : Math.round(m / 1440) + ' dias'; };
