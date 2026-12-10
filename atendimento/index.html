@@ -114,6 +114,30 @@ canvas{max-width:100%;border-radius:12px}
 .tri label small{color:var(--mu);margin-left:auto;font-size:11px;text-align:right}
 .tri input{accent-color:var(--or);width:16px;height:16px;flex:none}
 .kc .etp{margin:8px 0 6px}
+.gav.larga{width:calc(100% - 60px);padding:36px 32px 80px}
+.trl{display:flex;gap:6px;align-items:flex-start;margin-top:20px}
+.tc{flex:1 1 0;min-width:0;background:var(--pn);border:1px solid var(--ln);border-radius:14px;overflow:hidden}
+.tc.ab{flex:7 1 0;border-color:#4A4A45}
+.tc.at{border-color:#7A3A1F}
+.th{width:100%;background:none;border:0;padding:12px 4px;display:flex;flex-direction:column;align-items:center;gap:6px;cursor:pointer;color:var(--mu);font-size:11.5px;font-weight:700;line-height:1.2;text-align:center}
+.th i{font-style:normal;width:26px;height:26px;border-radius:50%;display:flex;align-items:center;justify-content:center;font-size:12px;border:1px solid #3A3A36;color:var(--mu);flex:none}
+.th b,.th small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+.th small{font-weight:500;font-size:11px}
+.tc.ok .th i{background:var(--tx);color:#111;border-color:var(--tx)}
+.tc.at .th i{background:var(--or);color:#fff;border-color:var(--or);box-shadow:0 0 0 4px rgba(242,107,29,.2)}
+.tc.at .th,.tc.ab .th{color:var(--tx)}
+.tc.at .th small{color:var(--or)}
+.tb{border-top:1px solid var(--ln);padding:16px}
+.tb .g2,.tb .g3{grid-template-columns:repeat(auto-fit,minmax(220px,1fr))}
+.tb table{display:block;overflow-x:auto}
+.rod2{margin-top:14px;border-top:1px dashed var(--ln);padding-top:14px}
+.anx{border:1.5px dashed #4A4A45;border-radius:12px;padding:12px;font-size:12.5px;color:var(--mu);cursor:pointer;outline:none}
+.anx:focus,.anx.on{border-color:var(--or)}
+.anx a{color:var(--tx);display:inline-block;margin:2px 10px 2px 0}
+.sp2{display:inline-flex}.sp2 .btn:first-child{border-radius:10px 0 0 10px}.sp2 .btn:last-child{border-radius:0 10px 10px 0;padding:10px;border-left:1px solid rgba(0,0,0,.25)}
+.mn2{display:flex;flex-direction:column;border:1px solid #3A3A36;border-radius:10px;overflow:hidden;margin-top:6px;width:max-content;max-width:100%}
+.mn2 button{background:none;border:0;padding:9px 12px;text-align:left;cursor:pointer;font-size:13px}.mn2 button:hover{background:var(--t2)}
+@media(max-width:900px){.trl{flex-direction:column}.tc,.tc.ab{flex:none;width:100%}.th{flex-direction:row;padding:12px 14px;text-align:left}.th small{margin-left:auto}.gav.larga{width:100%;padding:26px 16px 60px}}
 @media(max-width:900px){.sb{display:none}main{padding:20px 16px 90px}.g4{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}.ev{flex-wrap:wrap}.ev .a{width:100%;justify-content:flex-start}
   .mob{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:#0D0D0D;border-top:1px solid #1D1D1D;z-index:10;padding:6px}
   .mob a{flex:none;padding:10px 12px;color:var(--mu);text-decoration:none;font-size:12px;font-weight:700;border-radius:8px}.mob a.on{color:var(--tx);background:var(--t2)}.kv{grid-template-columns:1fr}}
@@ -317,18 +341,19 @@ function abrir(id, tab) {
       : [['dados', 'Dados'], ['proposta', 'Orçamento'], ['os', 'Ordem de Serviço'], ['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos'], ['mais', 'Mais']])
     : adv ? [['arquivos', 'Arquivos']]
     : [['resumo', 'Resumo']].concat(p.proposta || et.includes('orcamento') || et.includes('proposta') ? [['proposta', 'Orçamento']] : [], [['pagamentos', 'Pagamentos']], et.includes('briefing') || D.respostas.some(x => x.projetoId === p.id) ? [['briefing', 'Briefing']] : [], [['dados', 'Dados'], ['arquivos', 'Arquivos'], ['mais', 'Mais']]);
-  if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
+  const colunas = !reg && !adv;
+  if (colunas) TAB = colDe(p, TAB); else if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   const old = $('.mod'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'mod';
-  m.innerHTML = `<div class="gav" role="dialog" aria-label="Projeto"><button class="x" aria-label="Fechar">×</button>
+  m.innerHTML = `<div class="gav${colunas ? ' larga' : ''}" role="dialog" aria-label="Projeto"><button class="x" aria-label="Fechar">×</button>
     <span class="tag">${h(servs(p).map(servNome).join(' + '))}</span><h1 style="font-size:26px;margin-top:4px">${h(c.empresa || c.nome)}</h1>
     <p style="color:var(--mu);margin:4px 0 0">${h(c.nome)} · ${h(c.whatsapp)} · ${h(c.email || '')}</p>
-    <div class="etp">${et.map((e, k) => `<span class="${k < i ? 'ok' : k === i ? 'at' : ''}" title="${h(etNome(e))}"></span>`).join('')}</div>
+    ${colunas ? '<div style="height:12px"></div>' : `<div class="etp">${et.map((e, k) => `<span class="${k < i ? 'ok' : k === i ? 'at' : ''}" title="${h(etNome(e))}"></span>`).join('')}</div>`}
     <div class="row" style="justify-content:space-between"><span>Etapa atual: <b>${h(etNome(p.etapa))}</b></span>
       <div class="row">${i < et.length - 1 ? `<button class="btn" id="avanca">Avançar para ${h(etNome(et[i + 1]))}</button>` : ''}
       <select class="campo" id="selEt" style="width:auto">${et.map(e => `<option value="${e}" ${e === p.etapa ? 'selected' : ''}>${h(etNome(e))}</option>`).join('')}</select></div></div>
     <div class="row" style="margin-top:12px">${!adv ? `<a class="btn zp" target="_blank" rel="noopener" href="${zapLink(p)}">Enviar etapa atual no WhatsApp</a>` : ''}<button class="btn gh" id="copLink">Copiar link do cliente</button><a class="btn gh" target="_blank" rel="noopener" href="${linkCli(p)}">Ver como cliente</a></div>
-    <div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="tabC"></div></div>`;
+    ${colunas ? '<div id="trlC"></div>' : `<div class="tabs">${tabs.map(([k, t]) => `<button data-tab="${k}" class="${TAB === k ? 'on' : ''}">${t}</button>`).join('')}</div><div id="tabC"></div>`}</div>`;
   document.body.appendChild(m);
   m.onclick = e => { if (e.target === m) fechar(); };
   $('.x', m).onclick = fechar;
@@ -338,7 +363,7 @@ function abrir(id, tab) {
   $('#selEt').onchange = e => mudarEtapa(p, e.target.value, false);
   $$('[data-tab]', m).forEach(b => b.onclick = () => { TAB = b.dataset.tab; abrir(p.id, TAB); });
   const FN = { resumo: tabResumo, proposta: reg ? tabOrcamento : tabProposta, pagamentos: tabPagamentos, briefing: tabBriefing, dados: tabDados, arquivos: tabArquivos, registro: tabRegistro, mais: tabMais, os: tabOS, marca: tabMarca, procuracao: tabProcuracao };
-  FN[TAB](p, $('#tabC'));
+  if (colunas) trilha(p, $('#trlC')); else FN[TAB](p, $('#tabC'));
   D.eventos.filter(e => e.projetoId === p.id && !visto(e) && ['dados', 'download'].includes(e.tipo)).forEach(e => { api('visto', { id: e.id }); e.visto = true; });
 }
 function fechar() { const m = $('.mod'); if (m) m.remove(); document.onkeydown = null; render(); }
@@ -457,6 +482,122 @@ function tabArquivos(p, el) {
   const gd = $('#gerDos', el); if (gd) gd.onclick = async () => { gd.disabled = true; gd.textContent = 'Gerando…';
     try { const c = cli(p.clienteId), a = await api('pdf', { id: p.id, categoria: 'dossie', nome: 'Dossiê do processo — ' + ((p.registro || {}).marca || c.empresa || c.nome), html: htmlDossie(p) }); D.arquivos.push(a); toast('Dossiê gerado.'); window.open(a.url, '_blank'); abrir(p.id, 'arquivos'); }
     catch (e) { toast(e.message); gd.disabled = false; gd.textContent = 'Gerar dossiê'; } };
+}
+
+/* ---------- Atendimento em colunas: uma coluna por etapa, que abre em cascata ---------- */
+const DEST = { dados: ['fin', 'cli'], orcamento: ['cli', 'fin'], proposta: ['cli', 'fin'], os: ['cli', 'fin'], pagamento: ['cli', 'fin'] };
+const DEST_NOME = { cli: 'o cliente', fin: 'o financeiro' };
+const ENVIO = {}, IMG = {};
+const colNome = (p, e) => e === 'proposta' && (p.etapas || ATD.FLUXO).includes('orcamento') ? 'Proposta' : etNome(e);
+const catsDe = k => (({ dados: ['dados'], orcamento: ['proposta'], proposta: ['proposta'], os: ['os'], pagamento: ['etapa-pagamento', 'comprovante'], briefing: ['etapa-briefing', 'briefing'], entrega: ['entrega'] })[k] || []).concat('etapa-' + k).filter((x, i, a) => a.indexOf(x) === i);
+function colDe(p, t) {
+  const et = p.etapas || ATD.FLUXO, tem = k => et.includes(k);
+  t = ({ proposta: tem('orcamento') ? 'orcamento' : tem('proposta') ? 'proposta' : 'mais', pagamentos: tem('pagamento') ? 'pagamento' : 'mais', arquivos: 'mais', registro: 'mais', resumo: p.etapa })[t] || t;
+  return t === 'dados' || t === 'mais' || tem(t) ? t : p.etapa;
+}
+function textoFin(p) {
+  const c = cli(p.clienteId), d = c.dados || {}, pr = p.proposta || {}, a = pr.aprovado || {};
+  const L = ['*Dados para boleto (Asaas)*', '', '*Cliente:* ' + (c.empresa || c.nome), c.empresa ? '*Responsável:* ' + c.nome : '', c.whatsapp ? '*WhatsApp:* ' + c.whatsapp : '', c.email ? '*E-mail:* ' + c.email : '']
+    .concat(ATD.DADOS_OS.map(q => d[q.id] ? '*' + q.t + ':* ' + d[q.id] : ''))
+    .concat(['', '*Serviço:* ' + servs(p).map(servNome).join(' + '), Number(pr.total || p.valor) ? '*Valor:* ' + brl(pr.total || p.valor) : '', a.setup ? '*Setup:* R$ ' + a.setup : '',
+      (a.pag || pr.condicoes) ? '*Pagamento:* ' + (a.pag || pr.condicoes) : '', pr.entradaPct && Number(pr.entradaPct) < 100 && Number(pr.total) ? '*Entrada:* ' + pr.entradaPct + '% (' + brl(pr.total * pr.entradaPct / 100) + ')' : '']);
+  return L.filter((x, i, arr) => x || (arr[i - 1] && i < arr.length - 1)).join('\n').trim();
+}
+function trilha(p, el) {
+  const et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), fim = p.status === 'finalizado';
+  const cols = [['dados', 'Dados']].concat(et.map(e => [e, colNome(p, e)]), [['mais', 'Mais']]);
+  el.innerHTML = `<div class="trl">${cols.map(([k, t]) => { const ki = et.indexOf(k), st = k === 'dados' || k === 'mais' ? '' : ki < i || fim ? 'ok' : ki === i ? 'at' : 'af';
+    return `<div class="tc ${st} ${TAB === k ? 'ab' : ''}"><button class="th" title="${h(t)}" data-col="${k}" aria-expanded="${TAB === k}"><i>${k === 'dados' ? '◆' : k === 'mais' ? '⋯' : st === 'ok' ? '✓' : ki + 1}</i><b>${h(t)}</b><small>${st === 'ok' ? 'feito' : st === 'at' ? 'agora' : st === 'af' ? 'a fazer' : '&nbsp;'}</small></button>${TAB === k ? '<div class="tb" id="colB"></div>' : ''}</div>`; }).join('')}</div>`;
+  $$('[data-col]', el).forEach(b => b.onclick = () => { TAB = TAB === b.dataset.col ? '' : b.dataset.col; trilha(p, el); });
+  const B = $('#colB', el); if (B) corpoEtapa(p, TAB, B);
+}
+function corpoEtapa(p, k, el) {
+  const et = p.etapas || ATD.FLUXO, pr = p.proposta || {};
+  if (k === 'mais') {
+    el.innerHTML = '<div id="mA"></div><div id="mP" style="margin-top:20px"></div><div id="mO" style="margin-top:20px"></div><h3 style="margin-top:24px">Todos os arquivos</h3><div id="mB"></div><div id="mC" style="margin-top:20px"></div>';
+    tabResumo(p, $('#mA', el)); tabArquivos(p, $('#mB', el)); tabMais(p, $('#mC', el));
+    if (!et.includes('pagamento')) { $('#mP', el).innerHTML = '<h3>Pagamentos</h3><div id="mP2"></div>'; tabPagamentos(p, $('#mP2', el)); }
+    if (!et.includes('orcamento') && !et.includes('proposta') && p.proposta) { $('#mO', el).innerHTML = '<h3>Orçamento</h3><div id="mO2"></div>'; tabProposta(p, $('#mO2', el)); }
+    return;
+  }
+  el.innerHTML = '<div id="ceC"></div><div class="rod2" id="ceR"></div>';
+  const C = $('#ceC', el);
+  if (k === 'dados') tabDados(p, C);
+  else if (k === 'orcamento' || (k === 'proposta' && !et.includes('orcamento'))) tabProposta(p, C);
+  else if (k === 'proposta') C.innerHTML = `<div class="box"><h3>Proposta enviada ao cliente</h3>${Number(pr.total) ? kv([['Total', brl(pr.total)], ['Condições', pr.condicoes], ['Prazo', pr.prazo], ['Válida até', dt(pr.validade)], ['Aprovada em', dt(p.aprovadoEm)]]) : '<p style="color:var(--mu);margin:0">Monte os valores na coluna Orçamento.</p>'}</div>`;
+  else if (k === 'pagamento') tabPagamentos(p, C);
+  else if (k === 'briefing') tabBriefing(p, C);
+  else C.innerHTML = `<div class="box"><h3>${h(etNome(k))}</h3><p style="color:var(--mu);margin:0">O cliente vê: “${h((ATD.ETAPAS[k] || {}).cliente || '')}”${k === 'entrega' && p.entregaAte ? '<br>Arquivos disponíveis até <b style="color:var(--tx)">' + dt(p.entregaAte) + '</b>.' : ''}</p></div>`;
+  rodapeEtapa(p, k, $('#ceR', el));
+}
+async function enviarArqs(p, cat, fs) {
+  for (const f of fs) { if (f.size > 15 * 1024 * 1024) { toast(f.name + ' passa de 15 MB.'); continue; }
+    toast('Enviando ' + f.name + '…'); const b64 = await new Promise(ok => { const r = new FileReader(); r.onload = () => ok(String(r.result).split(',')[1]); r.readAsDataURL(f); });
+    D.arquivos.push(await api('arquivo', { id: p.id, categoria: cat, nome: f.name || 'arquivo', tipo: f.type, base64: b64 })); }
+}
+function rodapeEtapa(p, k, el) {
+  const et = p.etapas || ATD.FLUXO, i = et.indexOf(p.etapa), ki = et.indexOf(k), c = cli(p.clienteId), cats = catsDe(k), ds = DEST[k] || ['cli'], dx = ENVIO[k] || ds[0];
+  const arq = D.arquivos.filter(a => a.projetoId === p.id && cats.includes(a.categoria)), feita = ki >= 0 && (ki < i || p.status === 'finalizado');
+  el.innerHTML = `<div class="anx" tabindex="0" id="anx"><b style="color:var(--tx)">Arquivos desta etapa</b> · clique, arraste ou cole (Ctrl+V) para anexar<input type="file" multiple hidden>
+      ${arq.length ? '<div style="margin-top:8px">' + arq.map(a => `<a href="${h(a.url)}" target="_blank" rel="noopener">${h(a.nome)}</a>`).join('') + '</div>' : ''}</div>
+    <div class="row" style="margin-top:12px;align-items:flex-start">
+      ${ki >= 0 && k !== 'finalizado' ? `<button class="btn ${feita ? 'gh' : ''}" id="eOk" ${feita ? 'disabled' : ''}>${feita ? 'Concluído ✓' : 'Concluído'}</button>` : ''}
+      <div><span class="sp2"><button class="btn zp" id="eEnv">Enviar para ${DEST_NOME[dx]}</button>${ds.length > 1 ? '<button class="btn zp" id="eSet" aria-label="Escolher para quem enviar">▾</button>' : ''}</span><div class="mn2" id="eMenu" style="display:none">${ds.map(d => `<button data-dest="${d}">Enviar para ${DEST_NOME[d]}</button>`).join('')}</div></div>
+      ${ki >= 0 ? '<button class="btn gh" id="eImg">Gerar imagem da etapa</button>' : ''}</div>
+    <div id="eArte" style="margin-top:14px"></div>`;
+  const z = $('#anx', el), fi = $('input', z), sobe = async fs => { if (!fs.length) return; try { await enviarArqs(p, cats[0], fs); toast('Arquivo anexado.'); } catch (e) { toast(e.message); } abrir(p.id, k); };
+  z.onclick = e => { if (e.target.tagName !== 'A') fi.click(); }; fi.onchange = () => sobe([...fi.files]);
+  z.onpaste = e => { const fs = [...((e.clipboardData || {}).files || [])]; if (fs.length) { e.preventDefault(); sobe(fs); } };
+  z.ondragover = e => { e.preventDefault(); z.classList.add('on'); }; z.ondragleave = () => z.classList.remove('on'); z.ondrop = e => { e.preventDefault(); z.classList.remove('on'); sobe([...e.dataTransfer.files]); };
+  const linkEnvio = () => { if (dx === 'fin') { let n = mem.get('atd-fin-zap') || ''; if (n && n.length <= 11) n = '55' + n; return 'https://wa.me/' + n + '?text=' + encodeURIComponent(textoFin(p)); }
+    return k === 'dados' ? zapLink(p, null, 'Olá, ' + String(c.nome || '').split(' ')[0] + '! Confira os seus dados e acompanhe tudo pelo seu link: ' + linkCli(p)) : zapLink(p, k); };
+  $('#eEnv', el).onclick = () => window.open(linkEnvio(), '_blank', 'noopener');
+  const st = $('#eSet', el); if (st) st.onclick = () => { const mn = $('#eMenu', el); mn.style.display = mn.style.display ? '' : 'none'; };
+  $$('[data-dest]', el).forEach(b => b.onclick = () => { ENVIO[k] = b.dataset.dest; rodapeEtapa(p, k, el); });
+  const ok = $('#eOk', el); if (ok && !feita) ok.onclick = async () => { ok.disabled = true; TAB = et[ki + 1] || k;
+    try { if (et[ki + 1]) await mudarEtapa(p, et[ki + 1], false); else { await api('salvar', { id: p.id, status: 'finalizado' }); p.status = 'finalizado'; toast('Atendimento finalizado.'); abrir(p.id, k); } } catch (e) { toast(e.message); ok.disabled = false; } };
+  const bi = $('#eImg', el), A = $('#eArte', el);
+  const mostra = async () => { A.innerHTML = `<canvas id="eCv" style="width:min(320px,100%);display:block"></canvas><div class="row" style="margin-top:10px"><button class="btn gh" id="eSalvar">Salvar</button><button class="btn zp" id="eSalvEnv">Salvar e enviar para o cliente</button></div>`;
+    const cv = $('#eCv', A); await arteEtapas(cv, p, k);
+    const nome = 'Etapas - ' + colNome(p, k) + ' - ' + (c.empresa || c.nome || 'cliente') + '.png', blob = () => new Promise(r => cv.toBlob(r, 'image/png'));
+    const guarda = async () => { const b = await blob(); await enviarArqs(p, 'etapa-' + k, [new File([b], nome, { type: 'image/png' })]); };
+    $('#eSalvar', A).onclick = async e => { e.target.disabled = true; const a = document.createElement('a'); a.href = cv.toDataURL('image/png'); a.download = nome; a.click();
+      try { await guarda(); toast('Imagem salva nos arquivos da etapa.'); abrir(p.id, k); } catch (er) { toast(er.message); e.target.disabled = false; } };
+    $('#eSalvEnv', A).onclick = async e => { e.target.disabled = true; let copiou = false;
+      try { await navigator.clipboard.write([new ClipboardItem({ 'image/png': blob() })]); copiou = true; } catch (er) {}
+      window.open(zapLink(p, k), '_blank', 'noopener');
+      toast(copiou ? 'Imagem copiada: cole na conversa do WhatsApp (Ctrl+V).' : 'Não consegui copiar a imagem. Use Salvar e anexe no WhatsApp.');
+      try { await guarda(); } catch (er) { toast(er.message); } e.target.disabled = false; };
+  };
+  if (bi) bi.onclick = () => { IMG[p.id + k] = true; mostra(); };
+  if (bi && IMG[p.id + k]) mostra();
+}
+async function arteEtapas(cv, p, foco) {
+  const et = p.etapas || ATD.FLUXO, i = p.status === 'finalizado' ? et.length : et.indexOf(p.etapa), c = cli(p.clienteId), M = 110, L = 104, top = 470, alt = top + et.length * L + 250;
+  cv.width = 1080; cv.height = alt;
+  try { await document.fonts.load('900 60px Clan'); await document.fonts.load('900 60px Manrope'); } catch (e) {}
+  const x = cv.getContext('2d'), F = (w, s) => `${w} ${s}px Clan, Manrope, sans-serif`, corta = (t, w) => { t = String(t || ''); while (t.length > 3 && x.measureText(t).width > w) t = t.slice(0, -2).trimEnd() + '…'; return t; };
+  x.fillStyle = '#F3F2EE'; x.fillRect(0, 0, 1080, alt);
+  x.fillStyle = '#E2551F'; x.fillRect(M, M, 60, 6);
+  x.fillStyle = '#5E5E5A'; x.font = F(700, 26); x.fillText('ACOMPANHAMENTO DO PROJETO', M, M + 60);
+  x.fillStyle = '#111'; x.font = F(900, 68); x.fillText(corta(c.empresa || c.nome, 1080 - M * 2), M, M + 160);
+  x.fillStyle = '#5E5E5A'; x.font = F(400, 32); x.fillText(corta(p.titulo || servs(p).map(servNome).join(' + '), 1080 - M * 2), M, M + 215);
+  x.font = F(700, 24); x.fillText('ETAPAS', M, top - 96);
+  x.fillStyle = '#fff'; x.beginPath(); x.roundRect(M - 30, top - 66, 1080 - (M - 30) * 2, et.length * L + 40, 36); x.fill();
+  const cx = M + 34;
+  x.strokeStyle = '#DAD9D3'; x.lineWidth = 3; x.beginPath(); x.moveTo(cx, top); x.lineTo(cx, top + (et.length - 1) * L); x.stroke();
+  et.forEach((e, k) => { const cy = top + k * L, feito = k < i, agora = k === i;
+    if (agora) { x.fillStyle = 'rgba(226,85,31,.18)'; x.beginPath(); x.arc(cx, cy, 40, 0, 7); x.fill(); }
+    x.fillStyle = agora ? '#E2551F' : feito ? '#111' : '#F3F2EE'; x.beginPath(); x.arc(cx, cy, agora ? 28 : 24, 0, 7); x.fill();
+    if (!agora && !feito) { x.strokeStyle = '#D6D5CF'; x.lineWidth = 2; x.stroke(); }
+    x.textAlign = 'center'; x.fillStyle = agora || feito ? '#fff' : '#6B6B66'; x.font = F(700, 24); x.fillText(feito ? '✓' : String(k + 1), cx, cy + 9); x.textAlign = 'left';
+    x.fillStyle = agora || feito ? '#111' : '#6B6B66'; x.font = F(agora ? 900 : 400, 38); x.fillText(colNome(p, e), cx + 60, cy + (agora ? 2 : 13));
+    if (agora) { x.fillStyle = '#5E5E5A'; x.font = F(400, 26); x.fillText('agora', cx + 60, cy + 38); } });
+  const by = alt - 90; x.fillStyle = '#111';
+  const tri = pts => { x.beginPath(); x.moveTo(M + pts[0] * 1.6, by - 38 + pts[1] * 1.6); x.lineTo(M + pts[2] * 1.6, by - 38 + pts[3] * 1.6); x.lineTo(M + pts[4] * 1.6, by - 38 + pts[5] * 1.6); x.fill(); };
+  tri([0, 0, 8, 0, 5.5, 15]); tri([22, 0, 30, 0, 24.5, 15]); tri([15, 8, 19, 24, 11, 24]);
+  x.fillRect(M + 66, by - 38, 2, 38);
+  x.font = F(700, 28); x.fillText('Wilson Amorim', M + 86, by - 14); x.font = F(400, 22); x.fillStyle = '#5E5E5A'; x.fillText('Comunicação Estratégica', M + 86, by + 14);
 }
 
 /* ---------- Registro de marca: Dados › Orçamento › Ordem de Serviço › Marca › Procuração › Arquivos ---------- */
