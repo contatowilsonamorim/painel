@@ -1060,9 +1060,9 @@ function telaClientes() {
       <td style="white-space:nowrap">${h(d.doc || d.cnpj || '—')}</td><td>${h(c.whatsapp)}<br><span style="color:var(--mu);font-size:12px">${h(c.email || '')}</span></td><td>${ps.map(p => `<button class="st" data-prj="${p.id}" title="Abrir este atendimento" style="margin:0 4px 4px 0;display:inline-block;border:0;cursor:pointer;text-align:left">${h(servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(etAt(p)) : p.status)}</button>`).join('')}</td><td>${tot ? brl(tot) : '—'}</td></tr>`; }).join('')}</table></div>`;
   const filtra = () => { const t = semAcento(BUSCA).trim(), dg = BUSCA.replace(/\D/g, ''); let n = 0;
     $$('#tc tr[data-busca]').forEach(r => { const ok = !t || r.dataset.busca.includes(t) || (dg.length >= 3 && r.dataset.busca.includes(dg)); r.style.display = ok ? '' : 'none'; if (ok) n++; });
-    $('#conta').textContent = n + (n === 1 ? ' cliente' : ' clientes') + (t ? ' para "' + BUSCA.trim() + '"' : ' · clique no cliente para abrir a ficha, ou no atendimento para abrir as etapas'); };
+    $('#conta').textContent = n + (n === 1 ? ' cliente' : ' clientes') + (t ? ' para "' + BUSCA.trim() + '"' : ' · clique no cliente para abrir o atendimento com as etapas'); };
   $('#busca').oninput = e => { BUSCA = e.target.value; filtra(); }; filtra();
-  $$('[data-cli]').forEach(r => r.onclick = () => fichaCliente(r.dataset.cli));
+  $$('[data-cli]').forEach(r => r.onclick = () => { const ps = D.projetos.filter(p => p.clienteId === r.dataset.cli && p.status !== 'excluido').sort((a, b) => (a.status === 'ativo' ? 0 : 1) - (b.status === 'ativo' ? 0 : 1) || new Date(b.atualizado || b.criado) - new Date(a.atualizado || a.criado)); ps.length ? abrir(ps[0].id) : fichaCliente(r.dataset.cli); });
   $$('[data-prj]').forEach(b => b.onclick = e => { e.stopPropagation(); abrir(b.dataset.prj); });
   $('#novo').onclick = () => novoAtendimento();
 }
