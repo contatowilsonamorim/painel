@@ -541,7 +541,7 @@ function corpoEtapa(p, k, el) {
   else if (k === 'orcamento' || (k === 'proposta' && !et.includes('orcamento'))) tabProposta(p, C);
   else if (k === 'proposta') C.innerHTML = `<div class="box"><h3>Proposta enviada ao cliente</h3>${Number(pr.total) ? kv([['Total', brl(pr.total)], ['Condições', pr.condicoes], ['Prazo', pr.prazo], ['Válida até', dt(pr.validade)], ['Aprovada em', dt(p.aprovadoEm)]]) : '<p style="color:var(--mu);margin:0">Monte os valores na coluna Orçamento.</p>'}</div>`;
   else if (k === 'pagamento') tabPagamentos(p, C);
-  else if (k === 'briefing') tabBriefing(p, C);
+  else if (k === 'briefing') { C.innerHTML = '<div id="brG"></div><div id="brR" style="margin-top:12px"></div>'; guiaBriefing(p, $('#brG', C)); tabBriefing(p, $('#brR', C)); }
   else if (k === 'producao') colProducao(p, C);
   else if (k === 'entrega') colEntrega(p, C);
   else if (k === 'finalizado') colFinal(p, C);
@@ -696,6 +696,15 @@ function colFinal(p, el) {
   $('#fnMail', el).onclick = () => mailPara(p, 'Projeto finalizado: baixe os seus arquivos', T.value);
 }
 
+function guiaBriefing(p, el) {
+  const lib = etAt(p) === 'briefing', c = cli(p.clienteId);
+  el.innerHTML = `<div class="box"><h3>Formulários de briefing</h3><p style="color:var(--mu);margin:0 0 12px">O cliente preenche pelo celular, no link dele. Salva a cada parte, então ele pode parar e voltar. ${lib ? '<b style="color:var(--gr)">Já está liberado no link do cliente.</b>' : 'Hoje o link dele mostra a etapa <b style="color:var(--tx)">' + h(colNome(p, etAt(p))) + '</b>. Para ele preencher agora, libere o briefing.'}</p>
+    ${servs(p).map(id => { const b = (ATD.servico(id) || {}).briefing || [], n = b.reduce((t, x) => t + (x.perguntas || []).length, 0), r = D.respostas.find(x => x.projetoId === p.id && x.servico === id);
+      return `<details class="pc" style="display:block"><summary style="cursor:pointer;display:flex;gap:10px;align-items:center"><b style="flex:1">${h(servNome(id))}</b><span style="color:var(--mu);font-size:12.5px">${n} perguntas em ${b.length} partes</span><span class="st ${r && r.final ? '' : 'or'}">${r && r.final ? 'enviado' : r ? 'em andamento' : 'não preenchido'}</span></summary>${b.map(x => `<p style="margin:12px 0 4px;font-weight:700">${h(x.secao || '')}</p><ol style="margin:0;padding-left:20px;color:var(--mu)">${(x.perguntas || []).map(q => `<li>${h(q.t)}</li>`).join('')}</ol>`).join('')}</details>`; }).join('')}
+    <div class="row" style="margin-top:14px">${lib ? '' : '<button class="btn" id="brLib">Liberar o briefing e enviar no WhatsApp</button>'}<button class="btn gh" id="brLink">Copiar link do cliente</button></div></div>`;
+  const b = $('#brLib', el); if (b) b.onclick = () => { TAB = 'briefing'; mudarEtapa(p, 'briefing'); };
+  $('#brLink', el).onclick = () => { navigator.clipboard && navigator.clipboard.writeText(linkCli(p)); toast('Link copiado.'); };
+}
 /* ---------- Coluna Gráfico: panorama do projeto para enviar ao cliente ---------- */
 let MAIS_AB = false;
 function colGrafico(p, el) {
