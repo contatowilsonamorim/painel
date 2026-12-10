@@ -245,15 +245,16 @@ function pendentes() { return D.eventos.filter(e => !visto(e)); }
 function render() {
   const adv = D.papel === 'advogada', n = pendentes().filter(e => e.tipo !== 'lembrete').length;
   document.title = (n ? '(' + n + ') ' : '') + 'Atendimento · Hub';
+  if (!adv && !['projetos', 'registro', 'financeiro', 'comunicados', 'config'].includes(ROTA)) ROTA = 'projetos';
   const nav = adv ? [['responder', 'Responder agora'], ['registro', 'Registro de marca']]
-    : [['responder', 'Responder agora'], ['projetos', 'Projetos'], ['registro', 'Registro de marca'], ['clientes', 'Clientes'], ['propostas', 'Propostas'], ['financeiro', 'Financeiro e relatórios'], ['comunicados', 'Comunicados'], ['config', 'Configurações']];
+    : [['projetos', 'Projetos Avulsos'], ['registro', 'Registro de marca'], ['propostas', 'Propostas'], ['financeiro', 'Financeiro e relatórios'], ['comunicados', 'Comunicados'], ['config', 'Configurações']];
   $('#raiz').innerHTML = `<div class="app"><aside class="sb"><a class="lg" href="../">${LOGO()}<span>Hub ›</span><b>Atendimento</b></a>
     ${nav.map(([k, t]) => `<a class="it ${ROTA === k ? 'on' : ''}" href="#${k}" data-r="${k}">${t}${k === 'responder' && n ? `<span class="ct">${n}</span>` : ''}</a>`).join('')}
     <div class="rod">${PC.ligado() ? 'Avisos no PC ligados.<br>Insistir a cada ' + h(D.config.intervalo || 10) + ' min.' : '<button class="btn" id="pcOn" style="width:100%;margin-bottom:8px">Ligar avisos no PC</button>'}${adv ? '<br>Acesso da advogada: só os registros de marca.' : ''}<br><button class="lnk" id="sair" style="padding:6px 0 0">Sair</button></div></aside>
     <main id="main"></main></div><nav class="mob">${nav.map(([k, t]) => `<a href="#${k}" data-r="${k}" class="${ROTA === k ? 'on' : ''}">${t.split(' ')[0]}${k === 'responder' && n ? ' (' + n + ')' : ''}</a>`).join('')}</nav>`;
   $$('[data-r]').forEach(a => a.onclick = e => { e.preventDefault(); if (a.dataset.r === 'propostas') { location.href = '../#/propostas'; return; } ROTA = a.dataset.r; location.hash = ROTA; render(); window.scrollTo(0, 0); });
   $('#sair').onclick = sair; if ($('#pcOn')) $('#pcOn').onclick = ligarPC;
-  ({ responder: telaResponder, projetos: telaProjetos, registro: telaRegistro, clientes: telaClientes, financeiro: telaFinanceiro, comunicados: telaComunicados, config: telaConfig }[ROTA] || telaResponder)();
+  ({ responder: telaResponder, projetos: telaClientes, registro: telaRegistro, financeiro: telaFinanceiro, comunicados: telaComunicados, config: telaConfig }[ROTA] || telaResponder)();
 }
 const cab = (tag, titulo, dir) => `<div class="cab"><div><span class="tag">${tag}</span><h1>${titulo}</h1></div><div class="row">${dir || ''}</div></div>`;
 
@@ -1050,17 +1051,20 @@ let BUSCA = '';
 const semAcento = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function telaClientes() {
   const lista = D.clientes.slice().sort((a, b) => String(a.empresa || a.nome).localeCompare(String(b.empresa || b.nome)));
-  $('#main').innerHTML = cab('Base de clientes avulsos', 'Clientes', `<input class="campo" id="busca" value="${h(BUSCA)}" placeholder="Buscar por nome, empresa, CNPJ, cidade, telefone, serviço…" style="width:340px;max-width:100%">`) +
+  $('#main').innerHTML = `<div class="cab" style="align-items:center"><h1 style="font-size:40px;margin:0">Projetos Avulsos</h1><p style="color:var(--mu);font-size:20px;margin:0">Graças a Deus pelos meus clientes.</p><button class="btn" id="novo" style="font-size:15px;padding:14px 20px">+ Novo atendimento</button></div>
+    <input class="campo" id="busca" value="${h(BUSCA)}" placeholder="Buscar por nome, empresa, CNPJ, cidade, telefone, serviço…" style="max-width:460px;margin-bottom:22px">` +
     `<p id="conta" style="color:var(--mu);font-size:12px;margin:-10px 0 12px"></p><div class="box" style="overflow-x:auto"><table id="tc"><tr><th>Cliente</th><th>CNPJ / CPF</th><th>Contato</th><th>Atendimentos</th><th>Total contratado</th></tr>${lista.map(c => {
       const d = c.dados || {}, ps = D.projetos.filter(p => p.clienteId === c.id && p.status !== 'excluido'), tot = ps.filter(p => p.aprovadoEm || ['finalizado'].includes(p.status)).reduce((s, p) => s + (Number(p.valor) || 0), 0);
       const tudo = [c.nome, c.empresa, c.whatsapp, c.email, c.obs].concat(Object.values(d), ps.map(p => (p.titulo || '') + ' ' + servs(p).map(servNome).join(' '))).join(' ');
       return `<tr class="cl" data-busca="${h(semAcento(tudo) + ' ' + tudo.replace(/\D/g, ''))}" data-cli="${c.id}"><td><b>${h(c.empresa || c.nome)}</b><br><span style="color:var(--mu);font-size:12px">${h(d.razao && d.razao !== (c.empresa || c.nome) ? d.razao : c.nome)}</span></td>
-      <td style="white-space:nowrap">${h(d.doc || d.cnpj || '—')}</td><td>${h(c.whatsapp)}<br><span style="color:var(--mu);font-size:12px">${h(c.email || '')}</span></td><td>${ps.map(p => `<span class="st" style="margin:0 4px 4px 0;display:inline-block">${h(servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(p.etapa) : p.status)}</span>`).join('')}</td><td>${tot ? brl(tot) : '—'}</td></tr>`; }).join('')}</table></div>`;
+      <td style="white-space:nowrap">${h(d.doc || d.cnpj || '—')}</td><td>${h(c.whatsapp)}<br><span style="color:var(--mu);font-size:12px">${h(c.email || '')}</span></td><td>${ps.map(p => `<button class="st" data-prj="${p.id}" title="Abrir este atendimento" style="margin:0 4px 4px 0;display:inline-block;border:0;cursor:pointer;text-align:left">${h(servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(etAt(p)) : p.status)}</button>`).join('')}</td><td>${tot ? brl(tot) : '—'}</td></tr>`; }).join('')}</table></div>`;
   const filtra = () => { const t = semAcento(BUSCA).trim(), dg = BUSCA.replace(/\D/g, ''); let n = 0;
     $$('#tc tr[data-busca]').forEach(r => { const ok = !t || r.dataset.busca.includes(t) || (dg.length >= 3 && r.dataset.busca.includes(dg)); r.style.display = ok ? '' : 'none'; if (ok) n++; });
-    $('#conta').textContent = n + (n === 1 ? ' cliente' : ' clientes') + (t ? ' para "' + BUSCA.trim() + '"' : ' · clique para abrir a ficha com todos os dados'); };
+    $('#conta').textContent = n + (n === 1 ? ' cliente' : ' clientes') + (t ? ' para "' + BUSCA.trim() + '"' : ' · clique no cliente para abrir a ficha, ou no atendimento para abrir as etapas'); };
   $('#busca').oninput = e => { BUSCA = e.target.value; filtra(); }; filtra();
   $$('[data-cli]').forEach(r => r.onclick = () => fichaCliente(r.dataset.cli));
+  $$('[data-prj]').forEach(b => b.onclick = e => { e.stopPropagation(); abrir(b.dataset.prj); });
+  $('#novo').onclick = () => novoAtendimento();
 }
 function fichaCliente(id) {
   const c = cli(id), d = c.dados || {}, ps = D.projetos.filter(p => p.clienteId === id && p.status !== 'excluido'), campos = camposCadastro().filter(q => !BASE_CLI.some(b => b.id === q.id));
