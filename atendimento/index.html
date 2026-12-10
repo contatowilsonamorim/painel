@@ -109,6 +109,11 @@ label.f{display:flex;flex-direction:column;gap:6px;font-size:12px;color:var(--mu
 .demo{background:#3A1C0C;color:#FFB38A;font-size:12px;text-align:center;padding:6px}
 canvas{max-width:100%;border-radius:12px}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.tri{display:flex;flex-direction:column;gap:6px}
+.tri label{display:flex;gap:10px;align-items:center;background:var(--t2);border:1px solid var(--ln);border-radius:10px;padding:9px 12px;cursor:pointer;font-size:13px}
+.tri label small{color:var(--mu);margin-left:auto;font-size:11px;text-align:right}
+.tri input{accent-color:var(--or);width:16px;height:16px;flex:none}
+.kc .etp{margin:8px 0 6px}
 @media(max-width:900px){.sb{display:none}main{padding:20px 16px 90px}.g4{grid-template-columns:1fr 1fr}.g3,.g2{grid-template-columns:1fr}.ev{flex-wrap:wrap}.ev .a{width:100%;justify-content:flex-start}
   .mob{position:fixed;left:0;right:0;bottom:0;display:flex;overflow-x:auto;background:#0D0D0D;border-top:1px solid #1D1D1D;z-index:10;padding:6px}
   .mob a{flex:none;padding:10px 12px;color:var(--mu);text-decoration:none;font-size:12px;font-weight:700;border-radius:8px}.mob a.on{color:var(--tx);background:var(--t2)}.kv{grid-template-columns:1fr}}
@@ -261,7 +266,7 @@ function telaResponder() {
       ${D.comunicados.filter(c => c.ativo === true || c.ativo === 'TRUE').map(c => `<div class="box"><b>Aviso no ar: ${h(c.titulo)}</b><p style="color:var(--mu);margin:6px 0 0">Aparece em todos os links de clientes.</p></div>`).join('')}
       ${!lemb.length && !semResp.length ? '<div class="vazio">Sem lembretes hoje.</div>' : ''}</div></div></div>`;
   ligarComuns();
-  const nv = $('#novo'); if (nv) nv.onclick = novoAtendimento;
+  const nv = $('#novo'); if (nv) nv.onclick = () => novoAtendimento();
 }
 function ligarComuns(r = document) {
   $$('[data-abrir]', r).forEach(b => b.onclick = () => b.dataset.abrir && abrir(b.dataset.abrir, b.dataset.tab));
@@ -280,19 +285,21 @@ function telaProjetos() {
       return `<div class="col" data-col="${c}"><div class="h">${h(etNome(c))}<span>${cs.length}</span></div>${cs.map(card).join('')}</div>`; }).join('')}</div>
     <p style="color:var(--mu);font-size:12px">Arraste o card para outra etapa ou clique para abrir. Ao mudar a etapa, o WhatsApp do cliente abre com a mensagem e o link prontos.</p>`;
   $$('[data-f]').forEach(b => b.onclick = () => { FILTRO = b.dataset.f; telaProjetos(); });
-  $('#novo').onclick = novoAtendimento;
+  $('#novo').onclick = () => novoAtendimento();
   $$('.kc').forEach(k => { k.onclick = () => abrir(k.dataset.id); k.ondragstart = e => e.dataTransfer.setData('text', k.dataset.id); });
   $$('.col').forEach(c => { c.ondragover = e => { e.preventDefault(); c.classList.add('drop'); }; c.ondragleave = () => c.classList.remove('drop');
     c.ondrop = e => { e.preventDefault(); c.classList.remove('drop'); mudarEtapa(prj(e.dataTransfer.getData('text')), c.dataset.col); }; });
 }
 function card(p) {
   const c = cli(p.clienteId), dias = Math.floor((Date.now() - new Date(p.atualizado || p.criado)) / 864e5), parado = dias >= 5 && !['finalizado', 'entrega'].includes(p.etapa);
-  const pend = D.eventos.some(e => e.projetoId === p.id && !visto(e) && e.tipo !== 'lembrete');
+  const pend = D.eventos.some(e => e.projetoId === p.id && !visto(e) && e.tipo !== 'lembrete'), et = p.etapas || ATD.FLUXO, ei = et.indexOf(p.etapa);
   return `<div class="kc ${parado || pend ? 'at' : ''}" draggable="true" data-id="${p.id}"><b>${h(c.empresa || c.nome)}</b><span>${h(p.titulo || servs(p).map(servNome).join(' + '))}</span>
+    <div class="etp" title="${h(et.map(etNome).join(' → '))}">${et.map((e, k) => `<span class="${k < ei ? 'ok' : k === ei ? 'at' : ''}"></span>`).join('')}</div>
     <i>${pend ? 'esperando resposta' : p.etapa === 'entrega' && p.entregaAte ? 'arquivos até ' + dt(p.entregaAte) : dias ? dias + ' dias nesta etapa' : 'hoje'}${p.valor ? ' · ' + brl(p.valor) : ''}</i></div>`;
 }
 async function mudarEtapa(p, etapa, abrirZap = true) {
   if (!p || p.etapa === etapa) return;
+  if (!(p.etapas || ATD.FLUXO).includes(etapa)) return toast('"' + etNome(etapa) + '" não faz parte deste atendimento. Para incluir, abra o card e vá em Mais.');
   const r = await api('etapa', { id: p.id, etapa }); p.etapa = etapa; if (r && r.entregaAte) p.entregaAte = r.entregaAte;
   p.atualizado = new Date().toISOString();
   toast('Etapa: ' + etNome(etapa));
@@ -309,7 +316,7 @@ function abrir(id, tab) {
   const tabs = reg ? (adv ? [['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos']]
       : [['dados', 'Dados'], ['proposta', 'Orçamento'], ['os', 'Ordem de Serviço'], ['marca', 'Marca'], ['procuracao', 'Procuração'], ['arquivos', 'Arquivos'], ['mais', 'Mais']])
     : adv ? [['arquivos', 'Arquivos']]
-    : [['resumo', 'Resumo'], ['proposta', 'Orçamento'], ['pagamentos', 'Pagamentos'], ['briefing', 'Briefing'], ['dados', 'Dados'], ['arquivos', 'Arquivos']].concat([['mais', 'Mais']]);
+    : [['resumo', 'Resumo']].concat(p.proposta || et.includes('orcamento') || et.includes('proposta') ? [['proposta', 'Orçamento']] : [], [['pagamentos', 'Pagamentos']], et.includes('briefing') || D.respostas.some(x => x.projetoId === p.id) ? [['briefing', 'Briefing']] : [], [['dados', 'Dados'], ['arquivos', 'Arquivos'], ['mais', 'Mais']]);
   if (!tabs.some(t => t[0] === TAB)) TAB = tabs[0][0];
   const old = $('.mod'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'mod';
@@ -412,13 +419,13 @@ function tabDados(p, el) {
     <label class="f">WhatsApp<input class="campo" data-c="whatsapp" value="${h(c.whatsapp)}"></label><label class="f">E-mail<input class="campo" data-c="email" value="${h(c.email)}"></label></div>
     <h3 style="margin-top:18px">Dados da ordem de serviço${servs(p).includes('registro') ? ' e do titular' : ''}</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
     <label class="f" style="margin-top:12px">Mais informações<textarea class="campo" data-c="obs" rows="4">${h(c.obs || '')}</textarea></label>
-    <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button><button class="btn zp" id="dZap">Enviar para WhatsApp (financeiro)</button></div>
+    <div class="row" style="margin-top:14px"><button class="btn" id="dSalvar">Salvar</button><button class="btn gh" id="dCopiar">Copiar dados para a ordem de serviço</button><button class="btn gh" id="dCopFin">Copiar resumo para o financeiro</button><button class="btn zp" id="dZap">Enviar para WhatsApp (financeiro)</button></div>
     <p style="color:var(--mu);font-size:12px;margin:8px 0 0">Manda os dados do cliente e do pagamento para o financeiro gerar o boleto no Asaas. <button class="lnk" id="dFinNum" style="font-size:12px">${mem.get('atd-fin-zap') ? 'Trocar número do financeiro' : 'Definir número do financeiro'}</button></p></div>`;
   ligarIA($('.box', el), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, el); if (i && (!i.value.trim() || ['razao', 'endereco'].includes(k))) { i.value = r[k]; marcar(i); } }); });
   $('#dSalvar').onclick = async () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', el).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', el).forEach(x => o.dados[x.dataset.o] = x.value.trim());
     await api('cliente', o); Object.assign(c, o, { dados: Object.assign(d, o.dados) }); toast('Dados salvos.'); };
   $('#dFinNum').onclick = () => { const v = prompt('WhatsApp do financeiro (com DDD). Deixe vazio para escolher o contato na hora.', mem.get('atd-fin-zap') || ''); if (v === null) return; mem.set('atd-fin-zap', v.replace(/\D/g, '') || null); $('#dFinNum').textContent = v.replace(/\D/g, '') ? 'Trocar número do financeiro' : 'Definir número do financeiro'; toast('Número do financeiro salvo neste computador.'); };
-  $('#dZap').onclick = () => {
+  const fin = copia => {
     const v = k => { const i = $(`[data-c="${k}"]`, el); return i ? i.value.trim() : ''; };
     const pr = p.proposta || {}, a = pr.aprovado || {};
     const L = ['*Dados para boleto (Asaas)*', '', '*Cliente:* ' + (v('empresa') || v('nome')), v('empresa') ? '*Responsável:* ' + v('nome') : '', v('whatsapp') ? '*WhatsApp:* ' + v('whatsapp') : '', v('email') ? '*E-mail:* ' + v('email') : '']
@@ -426,8 +433,11 @@ function tabDados(p, el) {
       .concat(['', '*Serviço:* ' + servs(p).map(servNome).join(' + '), Number(pr.total) ? '*Valor:* ' + brl(pr.total) : '', a.setup ? '*Setup:* R$ ' + a.setup : '',
         (a.pag || pr.condicoes) ? '*Pagamento:* ' + (a.pag || pr.condicoes) : '', pr.entradaPct && Number(pr.entradaPct) < 100 && Number(pr.total) ? '*Entrada:* ' + pr.entradaPct + '% (' + brl(pr.total * pr.entradaPct / 100) + ')' : '']);
     let n = mem.get('atd-fin-zap') || ''; if (n && n.length <= 11) n = '55' + n;
-    window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(L.filter((x, i, arr) => x || (arr[i - 1] && i < arr.length - 1)).join('\n').trim()), '_blank', 'noopener');
+    const t = L.filter((x, i, arr) => x || (arr[i - 1] && i < arr.length - 1)).join('\n').trim();
+    if (copia) { navigator.clipboard && navigator.clipboard.writeText(t); return toast('Resumo copiado.'); }
+    window.open('https://wa.me/' + n + '?text=' + encodeURIComponent(t), '_blank', 'noopener');
   };
+  $('#dZap').onclick = () => fin(false); $('#dCopFin').onclick = () => fin(true);
   $('#dCopiar').onclick = () => { const t = campos.map(q => q.t + ': ' + (d[q.id] || '')).join('\n'); navigator.clipboard && navigator.clipboard.writeText(t); toast('Dados copiados.'); };
 }
 
@@ -528,9 +538,22 @@ function htmlDossie(p) {
     <div class="rod">Wilson Amorim | Comunicação Estratégica · WhatsApp (12) 99660-2626 · wilsonamorim.com.br${r.notas ? '' : ''}</div></body></html>`;
 }
 
+/* ---------- Trilha: cada atendimento tem só as etapas escolhidas ---------- */
+const NOTA_ETAPA = { orcamento: 'o pedido chega e você monta a proposta', proposta: 'o cliente aprova pelo link', os: 'o cliente confirma os dados', pagamento: 'PIX com comprovante', briefing: 'um por serviço escolhido',
+  producao: 'você produz', apresentacao: 'você apresenta e ajusta', entrega: 'arquivos no ar por 6 meses' };
+const MODELOS_TRILHA = [['completo', 'Completo', null], ['negociado', 'Já negociado por fora', ['os', 'briefing', 'producao', 'apresentacao', 'entrega']],
+  ['briefing', 'Direto ao briefing', ['briefing', 'producao', 'apresentacao', 'entrega']], ['entrega', 'Só produção e entrega', ['producao', 'entrega']]];
+const baseTrilha = ids => { const b = ATD.etapasDe(ids); return b === ATD.FLUXO ? b.slice(0, -1) : b; };
+const listaTrilha = (base, sel, trava) => `<div class="tri">${base.map(e => `<label><input type="checkbox" value="${e}" ${sel.includes(e) ? 'checked' : ''} ${e === trava ? 'disabled' : ''}>${h(etNome(e))}<small>${e === trava ? 'etapa atual' : h(NOTA_ETAPA[e] || '')}</small></label>`).join('')}</div>`;
+const lerTrilha = (el, ids) => { const t = $$('.tri input', el).filter(x => x.checked).map(x => x.value); return ATD.etapasDe(ids) !== ATD.FLUXO || !t.length ? t : t.concat('finalizado'); };
 function tabMais(p, el) {
-  el.innerHTML = `<div class="g2"><div class="box"><h3>Tornar mensalista</h3><p style="color:var(--mu)">O cliente fechou recorrência? Marque aqui e cadastre-o no hub de pedidos. Os dados ficam disponíveis na aba Dados para copiar.</p><button class="btn gh" id="mens">Marcar como mensalista</button></div>
+  el.innerHTML = `<div class="box" style="margin-bottom:12px"><h3>Etapas deste atendimento</h3><p style="color:var(--mu);margin-top:0">Deixe marcado só o que este cliente precisa. O link do cliente mostra exatamente estas etapas, sem campo vazio.</p>
+    <div id="trBox">${listaTrilha(baseTrilha(servs(p)), p.etapas || ATD.etapasDe(servs(p)), p.etapa)}</div><button class="btn gh" style="margin-top:12px" id="trSalvar">Salvar etapas</button></div>
+    <div class="g2"><div class="box"><h3>Tornar mensalista</h3><p style="color:var(--mu)">O cliente fechou recorrência? Marque aqui e cadastre-o no hub de pedidos. Os dados ficam disponíveis na aba Dados para copiar.</p><button class="btn gh" id="mens">Marcar como mensalista</button></div>
     <div class="box"><h3>Encerrar</h3><p style="color:var(--mu)">Projeto perdido ou cancelado sai do quadro, mas continua nos relatórios.</p><div class="row"><button class="btn gh" id="perd">Marcar como perdido</button><button class="btn gh" id="exc" style="border-color:var(--rd);color:var(--rd)">Excluir</button></div></div></div>`;
+  $('#trSalvar').onclick = async () => { const base = baseTrilha(servs(p)), etapas = lerTrilha($('#trBox'), servs(p)); if (!etapas.includes(p.etapa)) etapas.push(p.etapa);
+    etapas.sort((a, b) => (a === 'finalizado') - (b === 'finalizado') || base.indexOf(a) - base.indexOf(b));
+    await api('salvar', { id: p.id, etapas }); p.etapas = etapas; toast('Etapas salvas.'); abrir(p.id, 'mais'); };
   $('#mens').onclick = async () => { await api('salvar', { id: p.id, status: 'mensalista' }); p.status = 'mensalista'; toast('Marcado como mensalista.'); fechar(); };
   $('#perd').onclick = async () => { await api('salvar', { id: p.id, status: 'perdido' }); p.status = 'perdido'; toast('Marcado como perdido.'); fechar(); };
   $('#exc').onclick = async () => { if (!dupla($('#exc'), 'Clique de novo para excluir')) return; await api('excluir', { id: p.id }); D.projetos = D.projetos.filter(x => x.id !== p.id); fechar(); };
@@ -673,39 +696,57 @@ function seletorProps(sel, info, aoEscolher) {
   }).catch(e => { sel.innerHTML = '<option value="">' + h(e.message) + '</option>'; sel.disabled = true; });
 }
 
-function novoAtendimento() {
+function novoAtendimento(clienteId) {
+  const old = $('.mod'); if (old) old.remove();
   const m = document.createElement('div'); m.className = 'mod';
-  m.innerHTML = `<div class="gav"><button class="x" aria-label="Fechar">×</button><span class="tag">Cadastro manual</span><h1 style="font-size:26px">Novo atendimento</h1>
-    <p style="color:var(--mu)">Para quem chamou direto no WhatsApp. Gera o link do cliente na hora.</p>
+  const ex = clienteId ? cli(clienteId) : null;
+  m.innerHTML = `<div class="gav"><button class="x" aria-label="Fechar">×</button><span class="tag">Atendimento avulso</span><h1 style="font-size:26px">Novo atendimento</h1>
+    <p style="color:var(--mu)">${ex ? 'Novo atendimento para <b style="color:var(--tx)">' + h(ex.empresa || ex.nome) + '</b>. Os dados do cadastro são aproveitados.' : 'Monte só com as etapas que este cliente precisa. Gera o link do cliente na hora.'}</p>
     <label class="f">Orçamento aprovado (histórico de Propostas)<select class="campo" id="nProp"><option value="">Carregando propostas…</option></select></label><div id="nPropInfo" style="margin-top:10px"></div>
-    ${iaZona()}<div id="nExtra" style="color:var(--mu);font-size:12.5px;margin:6px 0 4px"></div>
-    <div class="g2"><label class="f">Nome<input class="campo" id="nNome"></label><label class="f">Empresa<input class="campo" id="nEmp"></label><label class="f">WhatsApp<input class="campo" id="nZap" placeholder="12 99999-9999"></label><label class="f">E-mail<input class="campo" id="nMail"></label></div>
-    <h3 style="margin-top:16px">Serviços</h3><div class="chips">${ATD.SERVICOS.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" style="margin-right:6px">${h(s.nome)}</label>`).join('')}</div>
-    <label class="f" style="margin-top:14px">Começar na etapa<select class="campo" id="nEt"><option value="">Orçamento</option><option value="proposta">Proposta</option><option value="os">Ordem de serviço (já aprovado)</option><option value="briefing">Briefing (já pago)</option></select></label>
+    <div id="nCad" ${ex ? 'style="display:none"' : ''}>${iaZona()}<div id="nExtra" style="color:var(--mu);font-size:12.5px;margin:6px 0 4px"></div>
+    <div class="g2"><label class="f">Nome<input class="campo" id="nNome" value="${h(ex ? ex.nome : '')}"></label><label class="f">Empresa<input class="campo" id="nEmp" value="${h(ex ? ex.empresa : '')}"></label><label class="f">WhatsApp<input class="campo" id="nZap" placeholder="12 99999-9999" value="${h(ex ? ex.whatsapp : '')}"></label><label class="f">E-mail<input class="campo" id="nMail" value="${h(ex ? ex.email : '')}"></label></div></div>
+    <h3 style="margin-top:16px">Serviços</h3><div class="chips" id="nServ">${ATD.SERVICOS.map(s => `<label class="chip"><input type="checkbox" value="${s.id}" style="margin-right:6px">${h(s.nome)}</label>`).join('')}</div>
+    <h3 style="margin-top:16px">Etapas deste atendimento</h3><div class="chips" id="nMod" style="margin-bottom:10px"></div><div id="nTri"></div>
+    <p id="nPrev" style="color:var(--mu);font-size:12px;margin:8px 0 0"></p>
     <label class="f" style="margin-top:14px">Mais informações<textarea class="campo" id="nInfo" rows="4" placeholder="O que o cliente pediu, contexto, prazos, combinados..."></textarea></label>
     <button class="btn" style="margin-top:18px" id="nCriar">Criar e abrir</button></div>`;
   document.body.appendChild(m); $('.x', m).onclick = () => m.remove();
+  const sv = () => $$('#nServ input:checked', m).map(x => x.value);
+  let base = null, mod = 'completo';
+  const previa = () => { const t = lerTrilha($('#nTri', m), sv()); $('#nPrev', m).textContent = t.length ? 'O cliente vai ver: ' + t.map(etNome).join(' → ') : 'Marque pelo menos uma etapa.'; };
+  const pintar = sel => { $('#nMod', m).innerHTML = ATD.etapasDe(sv()) !== ATD.FLUXO ? '' : MODELOS_TRILHA.map(([k, t]) => `<button type="button" class="chip ${mod === k ? 'on' : ''}" data-mod="${k}">${t}</button>`).join('');
+    $('#nTri', m).innerHTML = listaTrilha(base, sel);
+    $$('[data-mod]', m).forEach(b => b.onclick = () => { mod = b.dataset.mod; pintar(MODELOS_TRILHA.find(x => x[0] === mod)[2] || base); });
+    $$('#nTri input', m).forEach(x => x.onchange = () => { mod = ''; $$('[data-mod]', m).forEach(b => b.classList.remove('on')); previa(); }); previa(); };
+  const trocaBase = () => { const b = baseTrilha(sv()); if (b.join() !== (base || []).join()) { base = b; mod = 'completo'; pintar(base); } };
+  $$('#nServ input', m).forEach(x => x.onchange = trocaBase); trocaBase();
   let PROP = null;
   seletorProps($('#nProp', m), $('#nPropInfo', m), r => { PROP = r; if (!r) return; const e = r.e;
     const pre = (id, v) => { if (v && !$(id).value.trim()) { $(id).value = v; marcar($(id)); } };
     pre('#nNome', e.resp || e.cliente); if (e.resp) pre('#nEmp', e.cliente); pre('#nZap', e.zap);
-    if (resumoProp(e).some(s => /registro/i.test(s.nome))) $$('input[type=checkbox]', m).forEach(x => { if (x.value === 'registro') x.checked = true; }); });
+    if (resumoProp(e).some(s => /registro/i.test(s.nome))) $$('#nServ input', m).forEach(x => { if (x.value === 'registro') x.checked = true; });
+    trocaBase(); if (ATD.etapasDe(sv()) === ATD.FLUXO && mod === 'completo') { mod = 'negociado'; pintar(MODELOS_TRILHA[1][2]); } });
   let extra = {}; const mapa = { nome: '#nNome', empresa: '#nEmp', whatsapp: '#nZap', email: '#nMail' };
   ligarIA(m, camposCadastro(), r => {
     if (!r.nome && (r.responsavel || r.proprietario)) r.nome = r.responsavel || r.proprietario;
     if (!r.empresa && r.razao) r.empresa = r.razao;
     Object.keys(r).forEach(k => { if (mapa[k]) { if (!$(mapa[k]).value.trim()) { $(mapa[k]).value = r[k]; marcar($(mapa[k])); } } else extra[k] = r[k]; });
-    if (extra.marca) $$('input[type=checkbox]', m).forEach(x => { if (x.value === 'registro') x.checked = true; });
+    if (extra.marca) { $$('#nServ input', m).forEach(x => { if (x.value === 'registro') x.checked = true; }); trocaBase(); }
     const nomes = Object.fromEntries(camposCadastro().map(q => [q.id, q.t]));
     $('#nExtra').innerHTML = Object.keys(extra).length ? 'Também guardado no cadastro: ' + Object.keys(extra).map(k => '<b style="color:var(--tx)">' + h(nomes[k] || k) + '</b> ' + h(extra[k])).join(' · ') : '';
   });
-  $('#nCriar').onclick = async () => { const sv = $$('input[type=checkbox]:checked', m).map(x => x.value); if (!$('#nNome').value.trim() || !sv.length) return toast('Nome e pelo menos um serviço.');
-    const so = sv.length === 1 && sv[0] === 'registro', et = $('#nEt').value;
-    const r = await api('criar', { nome: $('#nNome').value.trim(), empresa: $('#nEmp').value.trim(), whatsapp: $('#nZap').value, email: $('#nMail').value.trim(), servicos: sv, etapa: so ? '' : et });
-    if (PROP) { const pr = propostaDoOrcamento(PROP); await api('salvar', { id: r.id, proposta: pr }); }
-    const info = $('#nInfo').value.trim();
-    if (Object.keys(extra).length || info) { const cid = (await api('tudo')).projetos.find(x => x.id === r.id).clienteId; const o = { clienteId: cid, dados: extra }; if (info) o.obs = info; await api('cliente', o); }
-    m.remove(); await carregar(); abrir(r.id, so ? 'registro' : et === '' ? 'proposta' : 'resumo'); };
+  $('#nCriar').onclick = async () => { const s = sv(); if (!$('#nNome').value.trim() || !s.length) return toast('Nome e pelo menos um serviço.');
+    const so = s.length === 1 && s[0] === 'registro', etapas = lerTrilha($('#nTri', m), s), padrao = ATD.etapasDe(s);
+    if (!etapas.length) return toast('Marque pelo menos uma etapa.');
+    $('#nCriar').disabled = true;
+    try {
+      const r = await api('criar', { clienteId: clienteId || undefined, nome: $('#nNome').value.trim(), empresa: $('#nEmp').value.trim(), whatsapp: $('#nZap').value, email: $('#nMail').value.trim(), servicos: s, etapa: etapas[0] });
+      if (etapas.join() !== padrao.join()) await api('salvar', { id: r.id, etapas });
+      if (PROP) { const pr = propostaDoOrcamento(PROP); await api('salvar', { id: r.id, proposta: pr }); }
+      const info = $('#nInfo').value.trim();
+      if (Object.keys(extra).length || (info && !clienteId)) { const cid = clienteId || (await api('tudo')).projetos.find(x => x.id === r.id).clienteId; const o = { clienteId: cid, dados: extra }; if (info && !clienteId) o.obs = info; await api('cliente', o); }
+      m.remove(); await carregar(); abrir(r.id, so ? 'registro' : etapas[0] === 'orcamento' ? 'proposta' : 'resumo');
+    } catch (e) { toast(e.message); $('#nCriar').disabled = false; } };
 }
 
 /* ---------- Registro de marca ---------- */
@@ -722,19 +763,45 @@ function telaRegistro() {
     <div class="box"><h3>Procuração pronta</h3><p style="color:var(--mu);margin:0">Gerada com os dados do titular e enviada ao cliente pelo WhatsApp para assinar e devolver.</p></div>
     <div class="box"><h3>GRU é do INPI</h3><p style="color:var(--mu);margin:0">O link do cliente deixa claro que a taxa é paga ao governo e mantém o alerta de golpe sempre visível.</p></div></div>`;
   ligarComuns();
-  const nv = $('#novo'); if (nv) nv.onclick = novoAtendimento;
+  const nv = $('#novo'); if (nv) nv.onclick = () => novoAtendimento();
 }
 
-/* ---------- Clientes ---------- */
+/* ---------- Clientes: a base com todos os dados, pesquisável ---------- */
+let BUSCA = '';
+const semAcento = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '');
 function telaClientes() {
   const lista = D.clientes.slice().sort((a, b) => String(a.empresa || a.nome).localeCompare(String(b.empresa || b.nome)));
-  $('#main').innerHTML = cab('Só clientes avulsos', 'Clientes', '<input class="campo" id="busca" placeholder="Buscar" style="width:240px">') +
-    `<div class="box" style="overflow-x:auto"><table id="tc"><tr><th>Cliente</th><th>Contato</th><th>Projetos</th><th>Total contratado</th></tr>${lista.map(c => {
-      const ps = D.projetos.filter(p => p.clienteId === c.id && p.status !== 'excluido'), tot = ps.filter(p => p.aprovadoEm || ['finalizado'].includes(p.status)).reduce((s, p) => s + (Number(p.valor) || 0), 0);
-      return `<tr class="cl" data-busca="${h((c.nome + ' ' + c.empresa + ' ' + c.whatsapp + ' ' + c.email).toLowerCase())}" ${ps[0] ? `data-abrir="${ps[0].id}"` : ''}><td><b>${h(c.empresa || c.nome)}</b><br><span style="color:var(--mu);font-size:12px">${h(c.nome)}</span></td>
-      <td>${h(c.whatsapp)}<br><span style="color:var(--mu);font-size:12px">${h(c.email || '')}</span></td><td>${ps.map(p => `<span class="st" style="margin:0 4px 4px 0;display:inline-block">${h(servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(p.etapa) : p.status)}</span>`).join('')}</td><td>${tot ? brl(tot) : '—'}</td></tr>`; }).join('')}</table></div>`;
-  $('#busca').oninput = e => { const t = e.target.value.toLowerCase(); $$('#tc tr[data-busca]').forEach(r => r.style.display = r.dataset.busca.includes(t) ? '' : 'none'); };
-  ligarComuns();
+  $('#main').innerHTML = cab('Base de clientes avulsos', 'Clientes', `<input class="campo" id="busca" value="${h(BUSCA)}" placeholder="Buscar por nome, empresa, CNPJ, cidade, telefone, serviço…" style="width:340px;max-width:100%">`) +
+    `<p id="conta" style="color:var(--mu);font-size:12px;margin:-10px 0 12px"></p><div class="box" style="overflow-x:auto"><table id="tc"><tr><th>Cliente</th><th>CNPJ / CPF</th><th>Contato</th><th>Atendimentos</th><th>Total contratado</th></tr>${lista.map(c => {
+      const d = c.dados || {}, ps = D.projetos.filter(p => p.clienteId === c.id && p.status !== 'excluido'), tot = ps.filter(p => p.aprovadoEm || ['finalizado'].includes(p.status)).reduce((s, p) => s + (Number(p.valor) || 0), 0);
+      const tudo = [c.nome, c.empresa, c.whatsapp, c.email, c.obs].concat(Object.values(d), ps.map(p => (p.titulo || '') + ' ' + servs(p).map(servNome).join(' '))).join(' ');
+      return `<tr class="cl" data-busca="${h(semAcento(tudo) + ' ' + tudo.replace(/\D/g, ''))}" data-cli="${c.id}"><td><b>${h(c.empresa || c.nome)}</b><br><span style="color:var(--mu);font-size:12px">${h(d.razao && d.razao !== (c.empresa || c.nome) ? d.razao : c.nome)}</span></td>
+      <td style="white-space:nowrap">${h(d.doc || d.cnpj || '—')}</td><td>${h(c.whatsapp)}<br><span style="color:var(--mu);font-size:12px">${h(c.email || '')}</span></td><td>${ps.map(p => `<span class="st" style="margin:0 4px 4px 0;display:inline-block">${h(servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(p.etapa) : p.status)}</span>`).join('')}</td><td>${tot ? brl(tot) : '—'}</td></tr>`; }).join('')}</table></div>`;
+  const filtra = () => { const t = semAcento(BUSCA).trim(), dg = BUSCA.replace(/\D/g, ''); let n = 0;
+    $$('#tc tr[data-busca]').forEach(r => { const ok = !t || r.dataset.busca.includes(t) || (dg.length >= 3 && r.dataset.busca.includes(dg)); r.style.display = ok ? '' : 'none'; if (ok) n++; });
+    $('#conta').textContent = n + (n === 1 ? ' cliente' : ' clientes') + (t ? ' para "' + BUSCA.trim() + '"' : ' · clique para abrir a ficha com todos os dados'); };
+  $('#busca').oninput = e => { BUSCA = e.target.value; filtra(); }; filtra();
+  $$('[data-cli]').forEach(r => r.onclick = () => fichaCliente(r.dataset.cli));
+}
+function fichaCliente(id) {
+  const c = cli(id), d = c.dados || {}, ps = D.projetos.filter(p => p.clienteId === id && p.status !== 'excluido'), campos = camposCadastro().filter(q => !BASE_CLI.some(b => b.id === q.id));
+  const old = $('.mod'); if (old) old.remove();
+  const m = document.createElement('div'); m.className = 'mod';
+  m.innerHTML = `<div class="gav" role="dialog" aria-label="Cliente"><button class="x" aria-label="Fechar">×</button><span class="tag">Ficha do cliente</span><h1 style="font-size:26px;margin-top:4px">${h(c.empresa || c.nome)}</h1>
+    <div class="row" style="margin:14px 0">${ps.map(p => `<button class="chip" data-abrir="${p.id}">${h(p.titulo || servs(p).map(servNome).join(' + '))} · ${h(p.status === 'ativo' ? etNome(p.etapa) : p.status)}</button>`).join('')}<button class="btn pq" id="fcNovo">+ Novo atendimento</button></div>
+    <div class="box">${iaZona()}<div class="g2" style="margin-top:12px">${BASE_CLI.map(q => `<label class="f">${h(q.t)}<input class="campo" data-c="${q.id}" value="${h(c[q.id] || '')}"></label>`).join('')}</div>
+    <h3 style="margin-top:18px">Dados para ordem de serviço, contrato e boleto</h3><div class="g2">${campos.map(q => `<label class="f">${h(q.t)}<input class="campo" data-o="${q.id}" value="${h(d[q.id] || '')}"></label>`).join('')}</div>
+    <label class="f" style="margin-top:12px">Mais informações<textarea class="campo" data-c="obs" rows="4">${h(c.obs || '')}</textarea></label>
+    <div class="row" style="margin-top:14px"><button class="btn" id="fcSalvar">Salvar</button><button class="btn gh" id="fcCopiar">Copiar todos os dados</button></div></div></div>`;
+  document.body.appendChild(m);
+  m.onclick = e => { if (e.target === m) fechar(); }; $('.x', m).onclick = fechar;
+  document.onkeydown = e => { if (e.key === 'Escape') fechar(); };
+  ligarComuns(m);
+  ligarIA($('.box', m), BASE_CLI.concat(campos), r => { if (!r.empresa && r.razao) r.empresa = r.razao; Object.keys(r).forEach(k => { const i = $(`[data-c="${k}"],[data-o="${k}"]`, m); if (i && (!i.value.trim() || ['razao', 'endereco'].includes(k))) { i.value = r[k]; marcar(i); } }); });
+  const ler = () => { const o = { clienteId: c.id, dados: {} }; $$('[data-c]', m).forEach(x => o[x.dataset.c] = x.value.trim()); $$('[data-o]', m).forEach(x => o.dados[x.dataset.o] = x.value.trim()); return o; };
+  $('#fcSalvar').onclick = async () => { const o = ler(); await api('cliente', o); Object.assign(c, o, { dados: Object.assign(d, o.dados) }); toast('Cliente salvo.'); };
+  $('#fcCopiar').onclick = () => { const o = ler(); navigator.clipboard && navigator.clipboard.writeText(BASE_CLI.map(q => q.t + ': ' + (o[q.id] || '')).concat(campos.filter(q => o.dados[q.id]).map(q => q.t + ': ' + o.dados[q.id])).join('\n')); toast('Dados copiados.'); };
+  $('#fcNovo').onclick = () => novoAtendimento(id);
 }
 
 /* ---------- Financeiro e relatórios ---------- */
