@@ -96,6 +96,7 @@ select option{background:#1A1A1A}
 textarea{padding:12px 14px;resize:vertical}
 input:focus,select:focus,textarea:focus{outline:0;border-color:var(--or);box-shadow:0 0 0 3px rgba(242,107,29,.18)}
 label{display:flex;flex-direction:column;gap:8px;font-size:13px;font-weight:600;color:#D6D6D6}
+label[hidden]{display:none}
 .row{display:flex;flex-wrap:wrap;gap:12px;align-items:center}
 .sp{justify-content:space-between}
 .card{background:rgba(26,26,26,.72);border:1px solid rgba(255,255,255,.06);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:12px}
@@ -408,17 +409,19 @@ function novoItem(p) {
   const m = modal(`${tit(fr ? 'Novo frila' : 'Novo pedido')}
     <label>O que é?<input type="text" id="nt" maxlength="200" placeholder="Ex.: Arte do aniversário da loja"></label>
     ${fr ? '<label>Cliente<input type="text" id="na" maxlength="60" placeholder="Nome do cliente avulso"></label>'
-      : `<label>Cliente<select id="nc"><option value="">Nenhum</option>${PAU.clientes.map(c => `<option value="${h(c.id)}" ${PFIL === c.id ? 'selected' : ''}>${h(c.nome)}</option>`).join('')}</select></label>`}
+      : `<label>Cliente<select id="nc"><option value="">Nenhum</option>${PAU.clientes.map(c => `<option value="${h(c.id)}" ${PFIL === c.id ? 'selected' : ''}>${h(c.nome)}</option>`).join('')}<option value="__frila">FRILAS WILSON</option></select></label>
+        <label id="nal" hidden>Cliente avulso<input type="text" id="na" maxlength="60" placeholder="Nome do cliente avulso"></label>`}
     <label>Data<input type="date" id="nd" value="${fr ? PAU.hoje : h(p || '')}"></label>
     <div class="row"><button class="btn" id="ns">Adicionar</button><button class="btn g" id="nx">Cancelar</button></div>`);
   $('#nt', m).focus();
   $('#nx', m).onclick = () => m.remove();
+  if (!fr) $('#nc', m).onchange = () => { $('#nal', m).hidden = $('#nc', m).value !== '__frila'; };
   $('#ns', m).onclick = async () => {
     if (!$('#nt', m).value.trim()) return toast('Escreva o que é o item.');
-    const cid = fr ? '' : $('#nc', m).value;
-    if (!fr && !cid) return toast('Escolha o cliente. Para avulso, use a coluna FRILAS WILSON.');
+    const sel = fr ? '__frila' : $('#nc', m).value, av = sel === '__frila', cid = av ? '' : sel;
+    if (!sel) return toast('Escolha o cliente ou FRILAS WILSON.');
     $('#ns', m).disabled = true;
-    await pautaAcao('pautaNovo', { titulo: $('#nt', m).value, clienteId: cid, cliente: fr ? $('#na', m).value : '', data: $('#nd', m).value }, 'Adicionado à pauta.');
+    await pautaAcao('pautaNovo', { titulo: $('#nt', m).value, clienteId: cid, cliente: av ? $('#na', m).value : '', data: $('#nd', m).value }, 'Adicionado à pauta.');
     m.remove();
   };
 }
